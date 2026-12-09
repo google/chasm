@@ -1,0 +1,23 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "sequence/ordered_matching"
+description: "C_SEQUENCE matches cases strictly in order; later patterns are ignored until their turn."
+spec_ref: "loop-sequence"
+tag: "sequence"
+machine {
+  name: "sequence"
+  state {
+    name: "Start"
+    mode: C_SEQUENCE
+    case { regexp: "one" send: "1\n" }
+    case { regexp: "two" send: "2\n" }
+    case { regexp: "three" result: R_SUCCESS goto: "End" }
+  }
+}
+step { device_send: "two\n" }
+step { device_send: "one\n" }
+step { expect_written: "1\n" }
+step { device_send: "two\n" }
+step { expect_written: "2\n" }
+step { device_send: "three\n" }
+expect { run { result: R_SUCCESS } }

@@ -1,0 +1,17 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "flow/implicit_handlers_provide_exit"
+description: "A state whose cases have no goto is valid: the implicit signal handlers provide its exit (here the state timeout)."
+spec_ref: "static-flow-validation"
+spec_ref: "default-timeout"
+tag: "flow"
+tag: "timing"
+machine {
+  name: "implicit-exit"
+  parameters { default_timeout_ms: 300 global_timeout_ms: 10000 }
+  state { name: "Start" case { regexp: "ping" send: "pong\n" } }
+}
+step { device_send: "ping\n" }
+step { expect_written: "pong\n" }
+step { advance_ms: 300 }
+expect { run { result: R_TIMEOUT result_message: "Timeout in state 'Start': state timeout expired (300ms)" } }

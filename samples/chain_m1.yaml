@@ -1,0 +1,39 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: "chain-m1-harvest"
+description: "First machine in a chained pipeline: harvests the OS name and kernel release from uname, leaving the shell open for the next machine."
+version: "1.0"
+parameters:
+  start_state: "Start"
+  variable:
+    - name: "os"
+      value: ""
+    - name: "kernel"
+      value: ""
+state:
+  - name: "Start"
+    # Wait for the shell prompt (ending with $ or #) before sending the command.
+    case:
+      - regexp: "[$#] "
+        send: "uname -sr\n"
+        goto: "Uname"
+
+  - name: "Uname"
+    case:
+      - regexp: "(?P<os>Linux|Darwin) (?P<kernel>\\S+)"
+        log_message: "Harvested OS: {{{V.os.Value}}}, kernel: {{{V.kernel.Value}}}"
+      - regexp: "[$#] "
+        result: R_SUCCESS
+        goto: "End"

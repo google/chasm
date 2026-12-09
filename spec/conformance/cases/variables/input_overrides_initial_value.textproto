@@ -1,0 +1,17 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "variables/input_overrides_initial_value"
+description: "Input variable values override the machine's declared initial values."
+spec_ref: "template-context"
+tag: "variables"
+machine {
+  name: "input-override"
+  parameters { variable { name: "mode" value: "fast" } }
+  state {
+    name: "Start"
+    case { match_var: "mode" regexp: "^slow$" result: R_SUCCESS result_message: "slow" goto: "End" }
+    case { result: R_FAILURE result_message: "fallback" goto: "End" }
+  }
+}
+input { name: "mode" value: "slow" }
+expect { run { result: R_SUCCESS result_message: "slow" } }

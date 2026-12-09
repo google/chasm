@@ -1,0 +1,19 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "timeout/unmatched_input_does_not_restart"
+description: "Unmatched input does not restart the state timer (it is not an inactivity timeout)."
+spec_ref: "execution-lifecycle"
+spec_ref: "default-timeout"
+tag: "timing"
+machine {
+  name: "unmatched-input"
+  parameters { default_timeout_ms: 100 global_timeout_ms: 10000 }
+  state { name: "Start" timeout_ms: 300 case { regexp: "never_matches" goto: "End" } }
+}
+step { device_send: "noise\n" }
+step { advance_ms: 100 }
+step { device_send: "noise\n" }
+step { advance_ms: 100 }
+step { device_send: "noise\n" }
+step { advance_ms: 100 }
+expect { run { result: R_TIMEOUT result_message: "Timeout in state 'Start': state timeout expired (300ms)" } }

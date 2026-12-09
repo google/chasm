@@ -1,0 +1,67 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: "cisco-show-version"
+description: "Logs in to a Cisco device, harvests version and model, and exits"
+version: "1.0"
+parameters:
+  start_state: "Start"
+  variable:
+    - name: "username"
+      value: ""
+    - name: "password"
+      value: ""
+      secret: true
+    - name: "version"
+      value: ""
+    - name: "model"
+      value: ""
+state:
+  - name: "Start"
+    case:
+      - regexp: "Username:"
+        send: "{{{V.username.Value}}}\n"
+        goto: "Password"
+
+  - name: "Password"
+    case:
+      - regexp: "Password:"
+        send: "{{{V.password.Value}}}\n"
+        goto: "Prompt"
+
+  - name: "Prompt"
+    case:
+      - regexp: "[a-zA-Z0-9-]+>"
+        send: "enable\n"
+        goto: "EnablePassword"
+      - regexp: "[a-zA-Z0-9-]+#"
+        send: "show version\n"
+        goto: "Version"
+
+  - name: "EnablePassword"
+    case:
+      - regexp: "Password:"
+        send: "{{{V.password.Value}}}\n"
+        goto: "Prompt"
+
+  - name: "Version"
+    case:
+      - regexp: "Cisco IOS Software, .* Version (?P<version>[0-9.()a-zA-Z]+),"
+        log_message: "Harvested version: {{{V.version.Value}}}"
+      - regexp: "cisco (?P<model>\\S+)\\s*(?:\\([^)]+\\))?\\s*processor"
+        log_message: "Harvested model: {{{V.model.Value}}}"
+      - regexp: "[a-zA-Z0-9-]+#"
+        send: "exit\n"
+        result: R_SUCCESS
+        goto: "End"

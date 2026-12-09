@@ -1,0 +1,98 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# A mock Cisco IOS device, for trying samples/cisco_show_version.yaml without
+# hardware. It is a Chasm machine itself, run by `chasm-py serve`, so it can be
+# spawned like a device:
+#
+#   chasm-py run ../samples/cisco_show_version.yaml --nopass \
+#     -- chasm-py serve examples/mockdevice/cisco.yaml
+#
+# It accepts any credentials, and answers "enable", "show version" and "exit".
+# A port of go/examples/mockdevice/cisco.
+name: "mock-cisco"
+description: "Emulates a Cisco IOS device's login, enable and show version."
+version: "1.0"
+parameters:
+  default_timeout_ms: 60000
+  global_timeout_ms: 600000
+
+state:
+  - name: "Start"
+    send_first: "Username: "
+    case:
+      - regexp: "\\n"
+        goto: "Password"
+
+  - name: "Password"
+    send_first: "Password: "
+    case:
+      - regexp: "\\n"
+        goto: "UserPrompt"
+
+  - name: "UserPrompt"
+    send_first: "router> "
+    case:
+      - regexp: "enable\\r?\\n"
+        goto: "EnablePassword"
+      - regexp: "show version\\r?\\n"
+        send: "% Invalid input detected at '^' marker.\n"
+        goto: "UserPrompt"
+      - regexp: "exit\\r?\\n"
+        goto: "End"
+      - regexp: "\\n"
+        goto: "UserPrompt"
+
+  - name: "EnablePassword"
+    send_first: "Password: "
+    case:
+      - regexp: "\\n"
+        goto: "EnabledPrompt"
+
+  - name: "EnabledPrompt"
+    send_first: "router# "
+    case:
+      - regexp: "show version\\r?\\n"
+        send: |
+          Cisco IOS Software, C2960 Software (C2960-LANBASEK9-M), Version 15.0(2)SE4, RELEASE SOFTWARE (fc1)
+          Technical Support: http://www.cisco.com/techsupport
+          Compiled Wed 26-Jun-13 02:49 by prod_rel_team
+
+          ROM: Bootstrap program is 12.2(44)SE5
+          System bootstrap, Version 12.2(44)SE5, RELEASE SOFTWARE (fc1)
+
+          router uptime is 2 weeks, 3 days, 5 hours, 32 minutes
+          System returned to ROM by power-on
+          System image file is "flash:/c2960-lanbasek9-mz.150-2.SE4.bin"
+
+          cisco WS-C2960-24TT-L (PowerPC376) processor with 65536K bytes of memory.
+          Processor board ID FOC1437W1YY
+          Last reset from power-on
+          1 Virtual Ethernet interface
+          24 FastEthernet interfaces
+          2 Gigabit Ethernet interfaces
+          The password-recovery mechanism is enabled.
+
+          64K bytes of flash-simulated non-volatile configuration memory.
+          Base ethernet MAC Address       : 00:27:0D:3F:8A:80
+          Motherboard assembly number     : 73-9837-08
+          Model number                    : WS-C2960-24TT-L
+          System serial number            : FOC1437W1YY
+
+          Configuration register is 0xF
+        goto: "EnabledPrompt"
+      - regexp: "exit\\r?\\n"
+        goto: "End"
+      - regexp: "\\n"
+        goto: "EnabledPrompt"

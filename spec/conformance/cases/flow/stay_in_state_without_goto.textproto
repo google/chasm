@@ -1,0 +1,20 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "flow/stay_in_state_without_goto"
+description: "A matching case without a goto keeps the machine in the state."
+spec_ref: "execution-lifecycle"
+tag: "flow"
+machine {
+  name: "stay-in-state"
+  state {
+    name: "Start"
+    case { regexp: "item" send: "ack\n" }
+    case { regexp: "#" result: R_SUCCESS goto: "End" }
+  }
+}
+step { device_send: "item\n" }
+step { expect_written: "ack\n" }
+step { device_send: "item\n" }
+step { expect_written: "ack\n" }
+step { device_send: "#" }
+expect { run { result: R_SUCCESS state_path: "Start" } }

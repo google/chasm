@@ -1,0 +1,22 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "timeout/global_timeout"
+description: "The global timeout ends the machine even while cases keep matching."
+spec_ref: "default-global-timeout"
+tag: "timing"
+machine {
+  name: "global-timeout"
+  parameters { default_timeout_ms: 100 global_timeout_ms: 1000 }
+  state {
+    name: "Start"
+    timeout_ms: 500
+    case { regexp: "tick" }
+    case { regexp: "never_matches" goto: "End" }
+  }
+}
+step { advance_ms: 400 }
+step { device_send: "tick\n" }
+step { advance_ms: 400 }
+step { device_send: "tick\n" }
+step { advance_ms: 200 }
+expect { run { result: R_TIMEOUT result_message: "In state 'Start': Global Timeout expired after 1s" } }

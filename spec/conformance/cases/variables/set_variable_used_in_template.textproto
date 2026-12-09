@@ -1,0 +1,24 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "variables/set_variable_used_in_template"
+description: "set_variable updates a variable that later templates render."
+spec_ref: "template-context"
+tag: "variables"
+machine {
+  name: "set-variable"
+  parameters { variable { name: "MyVar" value: "initial" } }
+  state {
+    name: "Start"
+    case { regexp: "trigger" set_variable { name: "MyVar" value: "updated" } goto: "Verify" }
+  }
+  state {
+    name: "Verify"
+    case { regexp: "check" send: "Var={{{V.MyVar.Value}}}\n" result: R_SUCCESS goto: "End" }
+  }
+}
+step { device_send: "trigger\n" }
+step { device_send: "check\n" }
+step { expect_written: "Var=updated\n" }
+expect {
+  run { result: R_SUCCESS final_variable { name: "MyVar" value: "updated" } }
+}

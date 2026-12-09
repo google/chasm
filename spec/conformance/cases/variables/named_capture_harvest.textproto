@@ -1,0 +1,26 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "variables/named_capture_harvest"
+description: "Named capture groups set the declared variables of the same name."
+spec_ref: "regexp-harvesting"
+tag: "variables"
+machine {
+  name: "harvest"
+  parameters { variable { name: "version" } variable { name: "model" } }
+  state {
+    name: "Start"
+    case {
+      regexp: "Version (?P<version>\\S+), Model (?P<model>\\S+)"
+      result: R_SUCCESS
+      goto: "End"
+    }
+  }
+}
+step { device_send: "Software Version 15.0(2)SE4, Model WS-C2960\n" }
+expect {
+  run {
+    result: R_SUCCESS
+    final_variable { name: "version" value: "15.0(2)SE4" }
+    final_variable { name: "model" value: "WS-C2960" }
+  }
+}

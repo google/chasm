@@ -1,0 +1,12 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "flow/end_without_result_is_unknown"
+description: "Reaching End without setting a result leaves R_UNKNOWN; success is never implied."
+spec_ref: "execution-lifecycle"
+tag: "flow"
+machine {
+  name: "no-result"
+  state { name: "Start" case { regexp: "x" goto: "End" } }
+}
+step { device_send: "x" }
+expect { run { result: R_UNKNOWN result_message: "" } }

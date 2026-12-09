@@ -1,0 +1,316 @@
+// Copyright 2026 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+edition = "2024";
+
+package chasm.v1;
+
+option go_package = "github.com/google/chasm/go/proto/chasm/v1;chasmpb";
+option features.enum_type = CLOSED;
+option features.utf8_validation = NONE;
+
+// Top level definition for a CHASM state machine.
+message Machine {
+  // A unique name of the machine, a service providing Chasm functionality
+  // may use the name as an identifier.
+  string name = 1;
+
+  // A human readable description of what this machine does.
+  string description = 2;
+
+  // Version of the machine. Not used by the state machine itself, but may
+  // be used as an identifier by a service.
+  string version = 3;
+
+  // States contained within the machine.
+  repeated State state = 4;
+
+  // Parameters which set the default parameters for the machine execution.
+  Parameters parameters = 5;
+
+  // Current runtime state of the machine.
+  Runtime runtime = 6;
+}
+
+// Parameters for the machine.
+message Parameters {
+  // Name of the initial state to begin the machine. If omitted, the engine
+  // defaults to a state named "Start".
+  string start_state = 1;
+
+  // Default timeout for each state (may be overridden in States)
+  int64 default_timeout_ms = 2;
+
+  // The global timeout which is the maximum lifetime of the machine.
+  int64 global_timeout_ms = 3;
+
+  // Reserved for restart and resume behaviour, which is not implemented.
+  reserved 4, 5;
+  reserved restart_strategy, resume_state;
+
+  // Initial state of variables used by the machine.
+  repeated Variable variable = 6;
+}
+
+// Runtime state of the machine.
+message Runtime {
+  // The most recent state the machine has reached.
+  string current_state = 1;
+
+  // The latest values of variables used by the machine.
+  repeated Variable variable = 2;
+
+  // The active or final outcome status of the execution.
+  Result result = 3;
+
+  // The active or final outcome description or error details.
+  string result_message = 4;
+
+  // The number of consecutive case matches in the current state without a
+  // goto.
+  int32 state_attempts = 5;
+}
+
+message Variable {
+  // The name of the variable.
+  string name = 1;
+
+  // The value of the variable.
+  string value = 2;
+
+  // If true, the value is considered secret and it will be redacted from logs
+  // in template expansions.
+  bool secret = 3;
+}
+
+// Possible result values for the machine.
+enum Result {
+  R_UNKNOWN = 0;
+
+  // The machine ran to a state considered successfully completed.
+  R_SUCCESS = 1;
+
+  // The machine experienced a failure.
+  R_FAILURE = 2;
+
+  // The machine had a timeout and could not proceed.
+  R_TIMEOUT = 3;
+
+  // A loop was detected.
+  R_LOOPING = 4;
+
+  // The machine was cancelled by an external message.
+  R_CANCELLED = 5;
+}
+
+// Signals which may be handled within a State.
+enum Signal {
+  S_UNKNOWN = 0;
+
+  // The input stream got an EOF.
+  S_EOF = 1;
+
+  // The machine received an external cancel message.
+  S_CANCEL = 2;
+
+  // A Timeout was reached in a state.
+  S_TIMEOUT = 3;
+
+  // The machine encountered an error.
+  S_ERROR = 4;
+
+  // The machine encountered a global timeout.
+  S_GLOBAL_TIMEOUT = 5;
+
+  // The state consecutive match limit was reached.
+  S_MAX_ATTEMPTS = 6;
+}
+
+// Defines a single state in the machine.
+message State {
+  // The name of the state. This is referenced for GOTOs, start_state and more.
+  string name = 1;
+
+  // Data to send upon entering the state, prior to evaluating any case.
+  string send_first = 2;
+
+  // Cases which will be considered within this state. The first matching case
+  // is followed.
+  repeated Case case = 3;
+
+  // How to match cases.
+  enum CaseMode {
+    // Match any case.
+    C_ANY = 0;
+
+    // Treat cases as a sequence.
+    C_SEQUENCE = 1;
+  }
+
+  // Uses C_ANY by default.
+  CaseMode mode = 4;
+
+  // Timeout - if a case does not match within this time, jump to the timeout
+  // case (one is always implicitly defined). The timer restarts each time a
+  // case matches; unmatched input does not restart it.
+  int64 timeout_ms = 5;
+
+  // Define a number of ms to pause upon entering the state, prior to processing
+  // any Cases.
+  int64 pre_sleep_ms = 6;
+
+  // The maximum number of consecutive case matches allowed within this state
+  // without executing a goto transition. If exceeded, triggers S_MAX_ATTEMPTS.
+  int32 max_attempts = 7;
+}
+
+// The cases used to match events, etc whilst in a state.
+message Case {
+  // Number of ms to pause upon matching the case, prior to processing
+  // any send or set directives.
+  int64 pre_sleep_ms = 1;
+
+  // String to send upon matching this case (after any pre_sleep_ms delay)
+  string send = 2;
+
+  // Pauses for the specified ms prior to executing actions below.
+  int64 post_sleep_ms = 3;
+
+  // Flushes the input buffer.
+  bool flush = 4;
+
+  // Set the result of the machine to the specified value.
+  Result result = 5;
+  string result_message = 6;
+
+  // Log a message to the syslog and machine history.
+  string log_message = 7;
+
+  // Set a variable's value.
+  repeated Variable set_variable = 8;
+
+  // Set the timeout for the containing state.
+  int64 set_timeout_ms = 9;
+
+  // Go to the named state.
+  string goto = 10;
+
+  oneof match {
+    // Match input data to this regexp.
+    string regexp = 11;
+
+    // Matches if the provided signal is received.
+    Signal signal = 13;
+  }
+
+  // Reserved for resume behaviour, which is not implemented.
+  reserved 14;
+  reserved set_resume_state;
+
+  // Optional label to identify the case in logs, errors, etc.
+  string label = 15;
+
+  // If set, this cases matches the value of the specified variable with the
+  // regex provided above.
+  string match_var = 16;
+
+  // If set, a signal matches if the reason (such as error string) matches this
+  // regex.
+  string signal_reason = 17;
+}
+
+// History defines the structured execution audit log.
+message History {
+  // The state machine definition represented.
+  Machine machine = 1;
+
+  // Time the machine was started initially. Epoch.
+  int64 start_time_ms = 2;
+
+  // Time the machine terminated. Epoch.
+  int64 end_time_ms = 3;
+
+  // Log of events.
+  repeated Event event = 4;
+
+  // Complete buffer during machine run.
+  string buffer = 5;
+}
+
+// Event is an event in the history.
+message Event {
+  // Epoch timestamp in milliseconds when this specific event occurred.
+  int64 timestamp_ms = 1;
+
+  // Optional diagnostic message or operator annotation associated with the
+  // event.
+  string log_message = 2;
+
+  // A snapshot of the active sliding input buffer at the moment this event
+  // occurred.
+  string buffer = 3;
+
+  oneof event {
+    MachineStartEvent machine_start = 4;
+    MachineEndEvent machine_end = 5;
+    StateChangeEvent state_change = 6;
+    CaseMatchEvent case_match = 7;
+  }
+}
+
+// Emitted when the machine execution starts.
+message MachineStartEvent {}
+
+// Emitted when the engine successfully transitions into a new state.
+message StateChangeEvent {
+  // The name of the destination state being entered.
+  string state_name = 1;
+
+  // The raw string rendered and transmitted to the device during the
+  // transition.
+  string sent = 2;
+}
+
+// Emitted when a case match condition evaluates to true and its actions are
+// executed.
+message CaseMatchEvent {
+  // The name of the state the machine was in when the case matched.
+  string state_name = 1;
+
+  // The label of the matched case, if configured.
+  string case_label = 2;
+
+  // The exact substring from the stream or variable that triggered the match.
+  string matched_string = 3;
+
+  // The keys and values of any variables that were updated during this match.
+  repeated Variable changed_variable = 4;
+
+  // In C_SEQUENCE mode, the 0-based position in the sequence of the matched
+  // case.
+  int32 sequence_number = 5;
+
+  // The raw string rendered and transmitted to the device as a result of the
+  // match.
+  string sent = 6;
+}
+
+// Emitted when the machine execution terminates.
+message MachineEndEvent {
+  // The final outcome status of the machine execution.
+  Result result = 1;
+
+  // The final outcome description or error details.
+  string result_message = 2;
+}

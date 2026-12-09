@@ -1,0 +1,22 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "buffer/flush_discards_pending_data"
+description: "flush discards unconsumed data, including data still arriving while the matched case runs, so it is not matched by the next state."
+spec_ref: "case-entity"
+tag: "buffer"
+machine {
+  name: "flush"
+  state { name: "Start" case { regexp: "go" post_sleep_ms: 100 flush: true goto: "Next" } }
+  state {
+    name: "Next"
+    case { regexp: "stale" result: R_FAILURE result_message: "matched stale data" goto: "End" }
+    case { regexp: "fresh" result: R_SUCCESS goto: "End" }
+  }
+}
+step { device_send: "go\n" }
+# Arrives during the matched case's post_sleep_ms, before the flush.
+step { device_send: "stale\n" }
+# The post-sleep ends and the flush runs (allowing any engine-internal flush handling to complete).
+step { advance_ms: 1000 }
+step { device_send: "fresh\n" }
+expect { run { result: R_SUCCESS state_path: "Start" state_path: "Next" } }

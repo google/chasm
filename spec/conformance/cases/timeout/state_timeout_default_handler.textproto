@@ -1,0 +1,14 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "timeout/state_timeout_default_handler"
+description: "With no matching input, the implicit S_TIMEOUT handler ends the machine at the state timeout."
+spec_ref: "default-timeout"
+tag: "timing"
+machine {
+  name: "state-timeout"
+  parameters { default_timeout_ms: 100 global_timeout_ms: 10000 }
+  state { name: "Start" timeout_ms: 300 case { regexp: "never_matches" goto: "End" } }
+}
+step { advance_ms: 299 }
+step { advance_ms: 1 }
+expect { run { result: R_TIMEOUT result_message: "Timeout in state 'Start': state timeout expired (300ms)" } }

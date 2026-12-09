@@ -1,0 +1,20 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "flow/self_transition_reenters_state"
+description: "A goto to the same state performs a full exit and re-entry, re-running send_first."
+spec_ref: "execution-lifecycle"
+tag: "flow"
+machine {
+  name: "self-transition"
+  state {
+    name: "Start"
+    send_first: "?\n"
+    case { regexp: "again" goto: "Start" }
+    case { regexp: "done" result: R_SUCCESS goto: "End" }
+  }
+}
+step { expect_written: "?\n" }
+step { device_send: "again\n" }
+step { expect_written: "?\n" }
+step { device_send: "done\n" }
+expect { run { result: R_SUCCESS state_path: "Start" state_path: "Start" } }

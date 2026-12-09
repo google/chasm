@@ -1,0 +1,90 @@
+# Packaging for the Python Chasm engine. See README.md.
+
+[build-system]
+# grpcio-tools provides protoc for generating the protobuf code at build time
+# (see hatch_build.py). Its bundled protoc must support edition 2024, and the
+# version of the code it generates sets the protobuf runtime floor below.
+requires = ["hatchling>=1.26", "grpcio-tools==1.81.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "google-chasm"
+version = "0.1.0.dev0"
+description = "Python engine for Chasm, the declarative CLI host automation state machine."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Google LLC" }]
+keywords = ["automation", "cli", "expect", "network", "serial", "state-machine"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: System Administrators",
+  "Intended Audience :: Telecommunications Industry",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: System :: Networking",
+  "Topic :: Terminals :: Serial",
+]
+dependencies = [
+  "protobuf>=6.33.5,<8",
+  "pystache>=0.6,<0.7",
+  "PyYAML>=6",
+  "pyserial>=3.5",
+]
+
+[project.scripts]
+chasm-py = "chasm.cli:main"
+
+[project.optional-dependencies]
+# RE2 regular expressions: the Go engine's semantics, and linear-time matching.
+re2 = ["google-re2>=1.1"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.urls]
+Homepage = "https://github.com/google/chasm"
+Source = "https://github.com/google/chasm/tree/main/python"
+Specification = "https://github.com/google/chasm/blob/main/spec/chasm_specification.md"
+
+[tool.hatch.build.hooks.custom]
+path = "hatch_build.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/chasm"]
+# Generated code is added by hatch_build.py; ignore any stale local copies left
+# by an editable install.
+exclude = ["*_pb2.py", "*_pb2.pyi"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "examples", "hatch_build.py", "README.md"]
+exclude = ["*_pb2.py", "*_pb2.pyi"]
+
+[tool.hatch.build.targets.sdist.force-include]
+"../LICENSE" = "LICENSE"
+"../spec/proto/chasm/v1/chasm.proto" = "proto/chasm/v1/chasm.proto"
+"../spec/conformance/proto/chasm/conformance/v1/conformance.proto" = "proto/chasm/conformance/v1/conformance.proto"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+# Google Python style: 80 columns.
+line-length = 80
+target-version = "py310"
+extend-exclude = ["*_pb2.py", "*_pb2.pyi"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+force-single-line = true
+force-sort-within-sections = true
+known-first-party = ["chasm"]
+# Test helpers, imported from tests/.
+known-local-folder = ["device"]

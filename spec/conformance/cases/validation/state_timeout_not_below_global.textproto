@@ -1,0 +1,13 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "validation/state_timeout_not_below_global"
+description: "Static state timeouts must be strictly less than the global timeout."
+spec_ref: "static-flow-validation"
+tag: "validation"
+tag: "timing"
+machine {
+  name: "timeout-too-large"
+  parameters { default_timeout_ms: 100 global_timeout_ms: 1000 }
+  state { name: "Start" timeout_ms: 2000 case { goto: "End" } }
+}
+expect { rejected { reason: "state timeout 2000ms is not below the global timeout 1000ms" } }

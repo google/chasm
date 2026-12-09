@@ -1,0 +1,19 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "max_attempts/explicit_handler"
+description: "An explicit S_MAX_ATTEMPTS case overrides the implicit handler."
+spec_ref: "default-max-attempts"
+tag: "max_attempts"
+machine {
+  name: "max-attempts-explicit"
+  state {
+    name: "Start"
+    max_attempts: 2
+    case { regexp: "retry" }
+    case { signal: S_MAX_ATTEMPTS result: R_FAILURE result_message: "gave up" goto: "End" }
+    case { regexp: "never_matches" goto: "End" }
+  }
+}
+step { device_send: "retry\n" }
+step { device_send: "retry\n" }
+expect { run { result: R_FAILURE result_message: "gave up" } }

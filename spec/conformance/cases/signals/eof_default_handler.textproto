@@ -1,0 +1,13 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "signals/eof_default_handler"
+description: "When the device closes the stream, the implicit S_EOF handler ends the machine."
+spec_ref: "default-eof"
+tag: "signals"
+machine {
+  name: "eof"
+  state { name: "Start" case { regexp: "never_matches" goto: "End" } }
+}
+step { device_send: "partial output\n" }
+step { device_close: true }
+expect { run { result: R_FAILURE result_message: "EOF received in state 'Start'" } }

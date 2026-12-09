@@ -1,0 +1,19 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "validation/state_without_goto"
+description: "A state with no transition path is rejected: here every implicit signal handler is overridden by a case without a goto, and no case has one."
+spec_ref: "static-flow-validation"
+tag: "validation"
+machine {
+  name: "no-exit"
+  state {
+    name: "Start"
+    case { regexp: "a" send: "b" }
+    case { signal: S_TIMEOUT log_message: "timeout" }
+    case { signal: S_GLOBAL_TIMEOUT log_message: "global timeout" }
+    case { signal: S_ERROR log_message: "error" }
+    case { signal: S_CANCEL log_message: "cancel" }
+    case { signal: S_EOF log_message: "eof" }
+  }
+}
+expect { rejected { reason: "Start has no goto and overrides every implicit handler without one" } }

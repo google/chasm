@@ -1,0 +1,12 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "signals/cancel_default_handler"
+description: "An external cancellation fires S_CANCEL; the implicit handler ends with R_CANCELLED."
+spec_ref: "default-cancel"
+tag: "signals"
+machine {
+  name: "cancel"
+  state { name: "Start" case { regexp: "never_matches" goto: "End" } }
+}
+step { cancel: true }
+expect { run { result: R_CANCELLED result_message: "Cancel signal received" } }

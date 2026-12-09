@@ -1,0 +1,17 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "variables/match_var_branching"
+description: "match_var branches on a variable's value, with a matcher-less fallback case."
+spec_ref: "loop-any"
+tag: "variables"
+machine {
+  name: "match-var"
+  parameters { variable { name: "mode" value: "fast" } }
+  state {
+    name: "Start"
+    case { match_var: "mode" regexp: "^slow$" result: R_FAILURE result_message: "slow" goto: "End" }
+    case { match_var: "mode" regexp: "^fast$" result: R_SUCCESS result_message: "fast" goto: "End" }
+    case { result: R_FAILURE result_message: "fallback" goto: "End" }
+  }
+}
+expect { run { result: R_SUCCESS result_message: "fast" } }

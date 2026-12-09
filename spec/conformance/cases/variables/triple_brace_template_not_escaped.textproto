@@ -1,0 +1,18 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "variables/triple_brace_template_not_escaped"
+description: "Triple-brace templates insert values verbatim (no HTML escaping)."
+spec_ref: "template-context"
+tag: "variables"
+machine {
+  name: "no-escaping"
+  parameters { variable { name: "cmd" value: "show run | include <b>&\"" } }
+  state {
+    name: "Start"
+    send_first: "{{{V.cmd.Value}}}\n"
+    case { regexp: "#" result: R_SUCCESS goto: "End" }
+  }
+}
+step { expect_written: "show run | include <b>&\"\n" }
+step { device_send: "#" }
+expect { run { result: R_SUCCESS } }

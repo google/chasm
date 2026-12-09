@@ -1,0 +1,12 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "validation/duplicate_state_name"
+description: "State names must be unique."
+spec_ref: "static-flow-validation"
+tag: "validation"
+machine {
+  name: "duplicate-state"
+  state { name: "Start" case { regexp: "a" goto: "End" } }
+  state { name: "Start" case { regexp: "b" goto: "End" } }
+}
+expect { rejected { reason: "state Start is defined twice" } }

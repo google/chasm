@@ -1,0 +1,21 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "sequence/signal_interrupts_sequence"
+description: "Lifecycle signals are not sequenced: a state timeout interrupts a C_SEQUENCE state."
+spec_ref: "loop-sequence"
+spec_ref: "default-timeout"
+tag: "sequence"
+tag: "timing"
+machine {
+  name: "sequence-interrupt"
+  parameters { default_timeout_ms: 300 global_timeout_ms: 10000 }
+  state {
+    name: "Start"
+    mode: C_SEQUENCE
+    case { regexp: "one" }
+    case { regexp: "two" goto: "End" }
+  }
+}
+step { device_send: "one\n" }
+step { advance_ms: 300 }
+expect { run { result: R_TIMEOUT result_message: "Timeout in state 'Start': state timeout expired (300ms)" } }

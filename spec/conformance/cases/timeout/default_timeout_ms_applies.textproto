@@ -1,0 +1,13 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "timeout/default_timeout_ms_applies"
+description: "States without timeout_ms use parameters.default_timeout_ms."
+spec_ref: "parameters-entity"
+tag: "timing"
+machine {
+  name: "default-timeout"
+  parameters { default_timeout_ms: 200 global_timeout_ms: 10000 }
+  state { name: "Start" case { regexp: "never_matches" goto: "End" } }
+}
+step { advance_ms: 200 }
+expect { run { result: R_TIMEOUT result_message: "Timeout in state 'Start': state timeout expired (200ms)" } }

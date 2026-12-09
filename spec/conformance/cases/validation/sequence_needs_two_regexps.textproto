@@ -1,0 +1,16 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "validation/sequence_needs_two_regexps"
+description: "C_SEQUENCE mode needs at least two regexp cases."
+spec_ref: "static-flow-validation"
+tag: "validation"
+tag: "sequence"
+machine {
+  name: "short-sequence"
+  state {
+    name: "Start"
+    mode: C_SEQUENCE
+    case { regexp: "only" goto: "End" }
+  }
+}
+expect { rejected { reason: "a sequence with a single regexp" } }

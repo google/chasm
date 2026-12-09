@@ -1,0 +1,48 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# A mock unreliable device, for trying samples/resilience_demo.yaml without
+# hardware. It is a Chasm machine itself, run by `chasm-py serve`:
+#
+#   chasm-py run ../samples/resilience_demo.yaml \
+#     -- chasm-py serve examples/mockdevice/flaky.yaml
+#
+# It drops the first ping, so the sample times out and retries, then answers
+# "pong". A deterministic port of go/examples/mockdevice/flaky, which fails at
+# random.
+name: "mock-flaky"
+description: "Emulates a device that drops the first ping."
+version: "1.0"
+parameters:
+  default_timeout_ms: 60000
+  global_timeout_ms: 600000
+
+state:
+  - name: "Start"
+    send_first: "Hello, I am flaky.\n"
+    case:
+      - regexp: "ping\\r?\\n"
+        log_message: "Dropping the first ping."
+        goto: "Reliable"
+      - regexp: "\\n"
+        send: "unknown command\n"
+
+  - name: "Reliable"
+    case:
+      - regexp: "ping\\r?\\n"
+        send: "pong\n"
+      - regexp: "exit\\r?\\n"
+        goto: "End"
+      - regexp: "\\n"
+        send: "unknown command\n"

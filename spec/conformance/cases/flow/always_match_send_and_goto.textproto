@@ -1,0 +1,17 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "flow/always_match_send_and_goto"
+description: "A matcher-less case matches immediately; send is written and the machine moves on."
+spec_ref: "execution-lifecycle"
+tag: "flow"
+machine {
+  name: "always-match"
+  state { name: "Start" case { send: "hello\n" goto: "AwaitWorld" } }
+  state {
+    name: "AwaitWorld"
+    case { regexp: "world" result: R_SUCCESS goto: "End" }
+  }
+}
+step { expect_written: "hello\n" }
+step { device_send: "world\n" }
+expect { run { result: R_SUCCESS state_path: "Start" state_path: "AwaitWorld" } }

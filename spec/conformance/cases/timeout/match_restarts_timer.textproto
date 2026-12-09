@@ -1,0 +1,23 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "timeout/match_restarts_timer"
+description: "A case match (even without a goto) restarts the state timer."
+spec_ref: "execution-lifecycle"
+tag: "timing"
+machine {
+  name: "match-restarts"
+  parameters { default_timeout_ms: 100 global_timeout_ms: 10000 }
+  state {
+    name: "Start"
+    timeout_ms: 300
+    case { regexp: "ping" send: "pong\n" }
+    case { regexp: "never_matches" goto: "End" }
+  }
+}
+step { advance_ms: 200 }
+step { device_send: "ping\n" }
+step { expect_written: "pong\n" }
+step { advance_ms: 299 }
+step { expect_written: "" }
+step { advance_ms: 1 }
+expect { run { result: R_TIMEOUT result_message: "Timeout in state 'Start': state timeout expired (300ms)" } }

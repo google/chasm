@@ -1,0 +1,14 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "flow/buffer_carries_over_between_states"
+description: "Unconsumed buffer data is matched against the next state's cases."
+spec_ref: "loop-any"
+tag: "flow"
+tag: "buffer"
+machine {
+  name: "carry-over"
+  state { name: "Start" case { regexp: "first" goto: "Second" } }
+  state { name: "Second" case { regexp: "second" result: R_SUCCESS goto: "End" } }
+}
+step { device_send: "first second\n" }
+expect { run { result: R_SUCCESS state_path: "Start" state_path: "Second" } }

@@ -1,0 +1,129 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Continuous integration for the Chasm specification, schema and engines.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go engine
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
+      - name: Check formatting
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "Run gofmt on:"; echo "$unformatted"; exit 1
+          fi
+      - name: Vet
+        run: go vet ./...
+      # Runs the unit tests, the conformance suite (spec/conformance) and the documentation
+      # example checks.
+      - name: Test
+        run: go test -race ./...
+
+  python:
+    name: Python engine (${{ matrix.python-version }}${{ matrix.re2 && ', re2' || '' }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        re2: [false]
+        include:
+          # Also test with the optional RE2 regular expression backend.
+          - python-version: "3.13"
+            re2: true
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: python/pyproject.toml
+      # A regular (not editable) install builds a wheel, which generates the
+      # protobuf code from spec/proto (see python/hatch_build.py).
+      - name: Install
+        run: python -m pip install ".[dev${{ matrix.re2 && ',re2' || '' }}]"
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+      # Runs the unit tests and the conformance suite (spec/conformance).
+      - name: Test
+        run: python -m pytest
+
+  python-package:
+    name: Python packaging
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # Build the sdist, then a wheel from it, as pip does when no wheel
+      # matches, and check the wheel imports.
+      - name: Build
+        run: |
+          python -m pip install build
+          python -m build --sdist --outdir dist
+          python -m pip wheel --no-deps --wheel-dir dist dist/*.tar.gz
+          python -m pip install dist/*.whl
+          cd / && python -c "import chasm; print(chasm.pb.Machine.DESCRIPTOR.full_name)"
+
+  proto:
+    name: Protobuf schemas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bufbuild/buf-action@v1
+        with:
+          setup_only: true
+      - name: Lint
+        run: buf lint --error-format github-actions
+      - name: Check for breaking changes
+        if: github.event_name == 'pull_request'
+        run: buf breaking --error-format github-actions --against "https://github.com/${{ github.repository }}.git#branch=${{ github.base_ref }}"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
+      - name: Check generated code is up to date
+        run: |
+          (cd go && go install google.golang.org/protobuf/cmd/protoc-gen-go)
+          buf generate
+          # Ignore the compiler version recorded in the generated file headers.
+          git diff --exit-code -I '^// \tprotoc ' -- go/proto

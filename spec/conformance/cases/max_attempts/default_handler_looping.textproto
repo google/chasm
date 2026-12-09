@@ -1,0 +1,19 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "max_attempts/default_handler_looping"
+description: "Exceeding max_attempts fires S_MAX_ATTEMPTS; the implicit handler ends with R_LOOPING."
+spec_ref: "default-max-attempts"
+tag: "max_attempts"
+machine {
+  name: "max-attempts-default"
+  state {
+    name: "Start"
+    max_attempts: 3
+    case { regexp: "retry" send: "again\n" }
+    case { regexp: "never_matches" goto: "End" }
+  }
+}
+step { device_send: "retry\n" }
+step { device_send: "retry\n" }
+step { device_send: "retry\n" }
+expect { run { result: R_LOOPING result_message: "In state 'Start': max attempts reached (3)" } }

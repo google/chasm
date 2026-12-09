@@ -1,0 +1,17 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "flow/case_order_decides_match"
+description: "In C_ANY mode cases are evaluated in order against the whole buffer; the first match wins."
+spec_ref: "loop-any"
+spec_ref: "case-precedence"
+tag: "flow"
+machine {
+  name: "case-order"
+  state {
+    name: "Start"
+    case { regexp: "% Error" result: R_FAILURE result_message: "device error" goto: "End" }
+    case { regexp: "router#" result: R_SUCCESS goto: "End" }
+  }
+}
+step { device_send: "% Error: invalid input\nrouter#" }
+expect { run { result: R_FAILURE result_message: "device error" } }

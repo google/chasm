@@ -1,0 +1,14 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "validation/undeclared_template_variable"
+description: "Templates may only reference declared variables."
+spec_ref: "static-variable-validation"
+tag: "validation"
+machine {
+  name: "undeclared-template"
+  state {
+    name: "Start"
+    case { send: "Hello {{{V.Name.Value}}}" goto: "End" }
+  }
+}
+expect { rejected { reason: "template references undeclared variable Name" } }

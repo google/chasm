@@ -1,0 +1,30 @@
+# Binaries (anchored so that source directories with the same names are not ignored)
+/bin/
+/chasm
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binaries
+*.test
+*.out
+
+# Vendor
+vendor/
+
+# Python: protobuf code generated at build time (python/hatch_build.py), and
+# local build and environment artefacts.
+/python/src/chasm/**/*_pb2.py
+/python/src/chasm/**/*_pb2.pyi
+__pycache__/
+*.egg-info/
+/python/.venv/
+/python/build/
+/python/dist/
+.pytest_cache/
+.ruff_cache/
+
+# Local/Temp files
+sync_test.txt

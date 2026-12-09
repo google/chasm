@@ -1,0 +1,24 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "buffer/flush_in_signal_case_resumes_reading"
+description: "flush in a signal case discards pending data and still resumes buffer reading so the next state receives subsequent data."
+spec_ref: "case-entity"
+tag: "buffer"
+machine {
+  name: "flush_signal"
+  state {
+    name: "Start"
+    timeout_ms: 100
+    case { signal: S_TIMEOUT flush: true goto: "Next" }
+  }
+  state {
+    name: "Next"
+    case { regexp: "stale" result: R_FAILURE result_message: "matched stale data" goto: "End" }
+    case { regexp: "fresh" result: R_SUCCESS goto: "End" }
+  }
+}
+step { device_send: "stale\n" }
+# State timeout fires at 100ms, flushes stale data, drains, and transitions to Next.
+step { advance_ms: 1000 }
+step { device_send: "fresh\n" }
+expect { run { result: R_SUCCESS state_path: "Start" state_path: "Next" } }

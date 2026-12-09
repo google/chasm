@@ -1,0 +1,22 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "timeout/timeout_case_without_goto_rearms"
+description: "An S_TIMEOUT case without a goto stays in the state and the timer restarts from the match."
+spec_ref: "execution-lifecycle"
+tag: "timing"
+machine {
+  name: "timeout-retry"
+  parameters { default_timeout_ms: 100 global_timeout_ms: 10000 }
+  state {
+    name: "Start"
+    timeout_ms: 300
+    case { signal: S_TIMEOUT send: "ping\n" }
+    case { regexp: "pong" result: R_SUCCESS goto: "End" }
+  }
+}
+step { advance_ms: 300 }
+step { expect_written: "ping\n" }
+step { advance_ms: 300 }
+step { expect_written: "ping\n" }
+step { device_send: "pong\n" }
+expect { run { result: R_SUCCESS } }

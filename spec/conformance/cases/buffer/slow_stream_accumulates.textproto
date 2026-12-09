@@ -1,0 +1,16 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "buffer/slow_stream_accumulates"
+description: "A pattern split across many small deliveries still matches once complete."
+spec_ref: "loop-any"
+tag: "buffer"
+machine {
+  name: "slow-stream"
+  state { name: "Start" case { regexp: "Username:" result: R_SUCCESS goto: "End" } }
+}
+step { device_send: "U" }
+step { device_send: "ser" }
+step { device_send: "na" }
+step { device_send: "me" }
+step { device_send: ":" }
+expect { run { result: R_SUCCESS } }

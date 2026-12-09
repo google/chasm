@@ -1,0 +1,14 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "validation/undeclared_capture_group"
+description: "A named regexp capture group must name a declared variable."
+spec_ref: "static-variable-validation"
+tag: "validation"
+machine {
+  name: "undeclared-group"
+  state {
+    name: "Start"
+    case { regexp: "(?P<SecretValue>\\d+)" goto: "End" }
+  }
+}
+expect { rejected { reason: "capture group SecretValue is not a declared variable" } }

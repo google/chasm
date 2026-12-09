@@ -1,0 +1,20 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.Case
+name: "timeout/set_timeout_ms_applies_on_match"
+description: "set_timeout_ms changes the state timeout from the matching case onwards."
+spec_ref: "execution-lifecycle"
+tag: "timing"
+machine {
+  name: "set-timeout"
+  parameters { default_timeout_ms: 100 global_timeout_ms: 10000 }
+  state {
+    name: "Start"
+    timeout_ms: 300
+    case { regexp: "slow" set_timeout_ms: 2000 }
+    case { regexp: "never_matches" goto: "End" }
+  }
+}
+step { device_send: "slow\n" }
+step { advance_ms: 1999 }
+step { advance_ms: 1 }
+expect { run { result: R_TIMEOUT result_message: "Timeout in state 'Start': state timeout expired (2s)" } }
