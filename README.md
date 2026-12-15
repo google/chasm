@@ -99,6 +99,23 @@ state:
 
 ## Quickstart: Install and run Chasm
 
+### Try it now in your browser
+
+Want to see Chasm in action without installing anything? Open the
+[live Chasm web demo](https://google.github.io/chasm/) (powered by the
+TypeScript engine):
+
+* **No hardware handy:** Leave **Connection Mode** set to **Mock Device**,
+  select **Cisco Version Fetch**, click **Simulate Cisco Success Path**, and
+  hit **Start Machine** to watch the state transitions, buffer trace, and
+  harvested variables in real time.
+* **Got a Cisco or Juniper console nearby?** In Chrome or Edge, plug in a
+  USB-to-serial console adapter, switch **Connection Mode** to **WebSerial
+  API**, pick one of the built-in Cisco or Juniper machines (or edit the JSON
+  live), and click **Start Machine** to talk directly to the device from your
+  browser. For multi-step Juniper workflows, try the
+  [compact multi-machine runner](https://google.github.io/chasm/compact.html).
+
 ### Prerequisites
 
 * Go 1.23 or higher.
@@ -141,6 +158,17 @@ The examples below assume `chasm` is on your `PATH`; with a local build, use
 > ```
 >
 > See [python/README.md](python/README.md).
+>
+> **TypeScript:** a zero-dependency TypeScript engine, `@google/chasm`, is in
+> the `typescript/` directory. It requires Node.js 20 or later, runs in both
+> Node.js and browsers (including over the Web Serial API), and passes the same
+> conformance suite:
+>
+> ```bash
+> (cd typescript && npm install && npm test)
+> ```
+>
+> See [typescript/README.md](typescript/README.md).
 
 ### Run a sample machine against your local shell
 
@@ -222,6 +250,13 @@ in its own language directory.
     suite.
   * `python/examples/mockdevice/`: Mock devices, as Chasm machines.
   * `python/tests/`: Unit tests, and the conformance suite test.
+* `typescript/`: The TypeScript engine (package `@google/chasm`).
+  * `typescript/src/`: The zero-dependency FSM execution engine, virtual clock,
+    Mustache renderer, and transports (including WebSerial).
+  * `typescript/tests/`: Unit tests, and the conformance suite runner.
+  * `typescript/examples/web/`: Interactive browser IDE and compact multi-machine
+    WebSerial runner demo.
+  * `typescript/docs/TS-API.md`: TypeScript library API reference.
 * `buf.yaml`, `buf.gen.yaml`: Protobuf lint and code generation configuration.
 * `.github/workflows/`: Continuous integration checks.
 
@@ -251,3 +286,7 @@ Chasm is licensed under the [Apache 2.0 License](LICENSE).
 ## Disclaimer
 
 This is not an officially supported Google product.
+
+The original idea, specification, design, and Go implementation of Chasm was
+made by real network engineers, pre-AI. We have incorporated AI since, for
+language ports, repo management, and fixes/enhancements.

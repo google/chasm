@@ -1,0 +1,7 @@
+[
+  "cisco_version.json",
+  "juniper_initial.json",
+  "juniper_config_gateway.json",
+  "juniper_version.json",
+  "juniper_upgrade.json"
+]

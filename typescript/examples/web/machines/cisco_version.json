@@ -1,0 +1,134 @@
+{
+  "name": "cisco-fetch-version",
+  "description": "Log into a network element, executes show version, and harvests the active system software revision into a variable.",
+  "parameters": {
+    "default_timeout_ms": 30000,
+    "variable": [
+      {
+        "name": "Username",
+        "value": "admin"
+      },
+      {
+        "name": "Password",
+        "value": "cisco",
+        "secret": true
+      },
+      {
+        "name": "Prompt",
+        "value": "Router(#|>)"
+      },
+      {
+        "name": "ActiveSoftwareVersion"
+      },
+      {
+        "name": "LoopbackAddress"
+      },
+      {
+        "name": "PingSuccessRate"
+      }
+    ]
+  },
+  "state": [
+    {
+      "name": "Start",
+      "case": [
+        {
+          "send": "\r",
+          "pre_sleep_ms": 250,
+          "goto": "AwaitLogin"
+        }
+      ]
+    },
+    {
+      "name": "AwaitLogin",
+      "case": [
+        {
+          "regexp": "Authentication failed",
+          "result": "R_FAILURE",
+          "result_message": "Failed to log in due to incorrect credentials.",
+          "goto": "End"
+        },
+        {
+          "regexp": "Username:",
+          "send": "{{{ V.Username.Value }}}\n"
+        },
+        {
+          "regexp": "Password:",
+          "send": "{{{ V.Password.Value }}}\r\n"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "goto": "SetTermLength"
+        },
+        {
+          "signal": "S_TIMEOUT",
+          "result": "R_TIMEOUT",
+          "result_message": "Timed out during interactive login sequence.",
+          "goto": "End"
+        }
+      ]
+    },
+    {
+      "name": "SetTermLength",
+      "send_first": "terminal length 0\r",
+      "case": [
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "goto": "ExecuteVersion"
+        }
+      ]
+    },
+    {
+      "name": "ExecuteVersion",
+      "send_first": "show version\r",
+      "case": [
+        {
+          "regexp": "IOS.*Software.*Version (?P<ActiveSoftwareVersion>\\S+),"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value}}}",
+          "goto": "GetLoopbackAddress"
+        }
+      ]
+    },
+    {
+      "name": "GetLoopbackAddress",
+      "send_first": "show interface lo0\r",
+      "case": [
+        {
+          "regexp": "Internet address is (?P<LoopbackAddress>\\S+)/"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value}}}",
+          "goto": "PingSelf"
+        }
+      ]
+    },
+    {
+      "name": "PingSelf",
+      "send_first": "ping {{{V.LoopbackAddress.Value}}}\r",
+      "mode": "C_SEQUENCE",
+      "case": [
+        {
+          "regexp": "Success rate is (?P<PingSuccessRate>\\S+) percent"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value}}}",
+          "result": "R_SUCCESS",
+          "result_message": "Successfully interrogated device.",
+          "goto": "Logout"
+        }
+      ]
+    },
+    {
+      "name": "Logout",
+      "send_first": "exit\r",
+      "case": [
+        {
+          "regexp": "Press RETURN to get started.",
+          "goto": "End"
+        }
+      ]
+    }
+  ]
+}

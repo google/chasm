@@ -1,0 +1,162 @@
+{
+  "name": "juniper-config-gateway",
+  "description": "Logs into a network element, configures address and gateway.",
+  "parameters": {
+    "default_timeout_ms": 30000,
+    "variable": [
+      {
+        "name": "Username",
+        "value": "root"
+      },
+      {
+        "name": "Password",
+        "value": "juniper123",
+        "secret": true
+      },
+      {
+        "name": "Prompt",
+        "value": "root(@\\S+)?>"
+      },
+      {
+        "name": "GatewayPort",
+        "value": "vlan"
+      },
+      {
+        "name": "PortAddress",
+        "value": "192.168.0.2/24"
+      },
+      {
+        "name": "DefaultGateway",
+        "value": "192.168.0.1"
+      }
+    ]
+  },
+  "state": [
+    {
+      "name": "Start",
+      "case": [
+        {
+          "send": "\n",
+          "goto": "AwaitLogin"
+        }
+      ]
+    },
+    {
+      "name": "AwaitLogin",
+      "case": [
+        {
+          "regexp": "Authentication failed",
+          "result": "R_FAILURE",
+          "result_message": "Failed to log in due to incorrect credentials.",
+          "goto": "End"
+        },
+        {
+          "regexp": "login:",
+          "send": "{{{ V.Username.Value }}}\n"
+        },
+        {
+          "regexp": "Password:",
+          "send": "{{{ V.Password.Value }}}\n"
+        },
+        {
+          "regexp": "{{{ Username }}}@.*%",
+          "send": "cli\n"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "goto": "SetTerminal"
+        }
+      ]
+    },
+    {
+      "name": "SetTerminal",
+      "send_first": "set cli screen-length 0\n",
+      "case": [
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "send": "set cli screen-width 0\n",
+          "goto": "ShowPortBefore"
+        }
+      ]
+    },
+    {
+      "name": "ShowPortBefore",
+      "send_first": "show interface {{{V.GatewayPort.Value}}}\n",
+      "case": [
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "pre_sleep_ms": 2000,
+          "goto": "ConfigureDevice"
+        }
+      ]
+    },
+    {
+      "name": "ConfigureDevice",
+      "send_first": "configure\n",
+      "mode": "C_SEQUENCE",
+      "timeout_ms": 50000,
+      "case": [
+        {
+          "regexp": "root@\\S+#",
+          "send": "delete interfaces {{{V.GatewayPort.Value}}}\n"
+        },
+        {
+          "regexp": "root@\\S+#",
+          "send": "set interfaces {{{V.GatewayPort.Value}}} description to-gateway unit 0 family inet address {{{V.PortAddress.Value}}}\n"
+        },
+        {
+          "regexp": "root@\\S+#",
+          "send": "delete routing-options static route 0/0\n"
+        },
+        {
+          "regexp": "root@\\S+#",
+          "send": "set routing-options static route 0/0 next-hop {{{V.DefaultGateway.Value}}}\n"
+        },
+        {
+          "regexp": "root@\\S+#",
+          "send": "show | compare\n"
+        },
+        {
+          "regexp": "root@\\S+#",
+          "send": "commit and-quit\n"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "post_sleep_ms": 3000,
+          "goto": "ShowPortAfter"
+        }
+      ]
+    },
+    {
+      "name": "ShowPortAfter",
+      "send_first": "show interface {{{V.GatewayPort.Value}}}\n",
+      "case": [
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "pre_sleep_ms": 2000,
+          "send": "\n",
+          "goto": "Logout"
+        }
+      ]
+    },
+    {
+      "name": "Logout",
+      "case": [
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "send": "exit\n"
+        },
+        {
+          "regexp": "{{{ V.Username.Value }}}@.*%",
+          "send": "exit\n"
+        },
+        {
+          "regexp": "login",
+          "result": "R_SUCCESS",
+          "result_message": "Successfully configured router.",
+          "goto": "End"
+        }
+      ]
+    }
+  ]
+}

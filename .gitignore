@@ -26,5 +26,11 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
+# TypeScript: dependencies and compiled outputs.
+/typescript/node_modules/
+/typescript/dist/
+/typescript/dist-test/
+/typescript/dist-web/
+
 # Local/Temp files
 sync_test.txt

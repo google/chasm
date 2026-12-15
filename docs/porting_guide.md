@@ -175,7 +175,10 @@ A runner executes each case against your engine:
 
 The Go runner (`go/conformance/runner.go`) is the reference implementation.
 The Python runner (`python/src/chasm/conformance/runner.py`) shows a runner for
-an engine driven with virtual time, which needs no settling.
+an engine driven with virtual time, which needs no settling. The TypeScript
+runner (`typescript/tests/conformance/runner.ts`) shows an async runner using
+an injectable virtual clock (`FakeClock`) and a zero-dependency textproto
+parser.
 
 ### 7.3 Known failures
 

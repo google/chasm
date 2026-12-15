@@ -1,0 +1,5 @@
+# proto-file: spec/conformance/proto/chasm/conformance/v1/conformance.proto
+# proto-message: chasm.conformance.v1.KnownFailures
+#
+# Conformance cases the TypeScript engine does not yet pass. Each entry needs a
+# reason. A listed case that passes fails the test, so this list stays current.

@@ -1,0 +1,41 @@
+{
+  "name": "@google/chasm",
+  "version": "0.1.0",
+  "description": "TypeScript engine for Chasm, the declarative CLI host automation state machine.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "docs/TS-API.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "build:web": "tsc -p tsconfig.web.json",
+    "build:test": "tsc -p tsconfig.test.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit && tsc -p tsconfig.web.json --noEmit",
+    "test": "npm run build:test && node --test dist-test/tests/*.test.js dist-test/tests/conformance/*.test.js",
+    "test:conformance": "npm run build:test && node --test dist-test/tests/conformance/*.test.js",
+    "clean": "rm -rf dist dist-test dist-web"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/google/chasm.git",
+    "directory": "typescript"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}

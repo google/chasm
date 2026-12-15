@@ -127,3 +127,30 @@ jobs:
           buf generate
           # Ignore the compiler version recorded in the generated file headers.
           git diff --exit-code -I '^// \tprotoc ' -- go/proto
+
+  typescript:
+    name: TypeScript engine (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["20", "22"]
+    defaults:
+      run:
+        working-directory: typescript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Install
+        run: npm install
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build
+        run: |
+          npm run build
+          npm run build:web
+      # Runs the unit tests and the conformance suite (spec/conformance).
+      - name: Test
+        run: npm test

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Chasm Web FSM Engine Demo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="page-header">
+      <div class="header-main">
+        <h1>Chasm FSM Browser Engine Demo</h1>
+        <p class="subtitle">Declarative network element automation in TypeScript</p>
+      </div>
+      <nav class="header-nav">
+        <a href="compact.html" class="nav-link">Switch to Compact Runner &rarr;</a>
+        <a href="https://github.com/google/chasm" class="nav-link" target="_blank" rel="noopener noreferrer">GitHub Repo &#8599;</a>
+      </nav>
+    </header>
+
+    <section class="controls-panel card">
+      <div class="control-group">
+        <label for="machine-select">State Machine:</label>
+        <select id="machine-select">
+          <option value="">Loading state machines...</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="upload-file-input">Upload JSON Machine:</label>
+        <input type="file" id="upload-file-input" accept=".json,application/json">
+      </div>
+
+      <div class="control-group">
+        <label for="mode-select">Connection Mode:</label>
+        <select id="mode-select">
+          <option value="mock" selected>Mock Device (Predefined Scripts)</option>
+          <option value="serial">WebSerial API (Physical Port)</option>
+        </select>
+      </div>
+
+      <div class="control-group" id="baud-group" style="display: none;">
+        <label for="baud-select">Baud Rate:</label>
+        <select id="baud-select">
+          <option value="9600" selected>9600</option>
+          <option value="115200">115200</option>
+        </select>
+      </div>
+
+      <div class="control-group actions">
+        <button id="start-btn" class="btn btn-primary">Start Machine</button>
+        <button id="stop-btn" class="btn btn-danger" disabled>Stop Machine</button>
+      </div>
+    </section>
+
+    <!-- Machine Description Panel -->
+    <section class="machine-info-card card" id="machine-info-card">
+      <div class="machine-info-header">
+        <span class="label">Loaded Machine:</span>
+        <strong id="machine-name-display">-</strong>
+        <span id="machine-version-badge" class="badge state-badge" style="display: none;"></span>
+      </div>
+      <div id="machine-description-display" class="machine-description-text">No state machine loaded.</div>
+    </section>
+
+    <div class="main-layout">
+      <!-- Left Column: FSM State & Memory -->
+      <div class="info-column">
+        <!-- Status Card -->
+        <div class="status-card card">
+          <h2>Engine Status</h2>
+          <div class="status-grid">
+            <span class="label">Current State:</span>
+            <span id="current-state" class="value badge state-badge">Idle</span>
+
+            <span class="label">FSM Result:</span>
+            <span id="fsm-result" class="value badge result-badge">R_UNKNOWN</span>
+
+            <span class="label">Result Message:</span>
+            <span id="result-message" class="value text-muted">-</span>
+          </div>
+        </div>
+
+        <!-- FSM Variables Memory -->
+        <div class="variables-card card">
+          <h2>Variables Memory (V)</h2>
+          <div class="table-container">
+            <table id="variables-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Value</th>
+                  <th>Flags</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="3" class="text-center text-muted">No variables loaded</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Interactive Terminal & Mock Console -->
+      <div class="terminal-column">
+        <!-- Terminal Panel -->
+        <div class="terminal-card card">
+          <div class="terminal-header">
+            <h2>Execution Terminal Trace</h2>
+            <button id="clear-term-btn" class="btn btn-sm btn-secondary">Clear</button>
+          </div>
+          <div id="terminal-log" class="terminal-log">
+            <div class="term-line system-line">[System] Press "Start Machine" to begin.</div>
+          </div>
+        </div>
+
+        <!-- Accumulated Buffer Panel -->
+        <div class="buffer-card card" id="buffer-card">
+          <div class="terminal-header">
+            <h2>Complete Received Buffer (Terminal Dump)</h2>
+            <button id="clear-buf-btn" class="btn btn-sm btn-secondary">Clear</button>
+          </div>
+          <div id="buffer-display" class="terminal-log"></div>
+        </div>
+
+        <!-- State Machine Editor -->
+        <div class="fsm-editor-card card" id="fsm-editor-panel">
+          <h2>State Machine Configuration (JSON)</h2>
+          <p class="description-text">Modify the FSM JSON below and click "Verify &amp; Load" to run your custom definition.</p>
+          <div class="editor-textarea-container">
+            <textarea id="fsm-json-editor" spellcheck="false"></textarea>
+          </div>
+          <div class="editor-actions">
+            <button id="verify-load-btn" class="btn btn-primary">Verify &amp; Load Editor Content</button>
+            <label for="editor-upload-input" class="btn btn-secondary">Upload JSON</label>
+            <input type="file" id="editor-upload-input" accept=".json,application/json" style="display: none;">
+            <span id="editor-status" class="editor-status"></span>
+          </div>
+        </div>
+
+        <!-- Mock Device Panel (Scripted/Manual Responders) -->
+        <div class="mock-card card" id="mock-panel">
+          <h2>Mock Device Simulation</h2>
+
+          <div class="mock-script-group">
+            <span class="label">Quick Scripts:</span>
+            <button id="script-success-btn" class="btn btn-sm btn-secondary">Simulate Cisco Success Path</button>
+            <button id="script-fail-btn" class="btn btn-sm btn-secondary">Simulate Cisco Auth Fail</button>
+          </div>
+
+          <div class="mock-input-group">
+            <input type="text" id="mock-inbound-input" placeholder="Type data to simulate incoming bytes..." disabled>
+            <button id="mock-send-btn" class="btn btn-secondary" disabled>Simulate Send</button>
+          </div>
+
+          <div class="mock-terminal-subcard">
+            <h3>Raw Device Inbound/Outbound Trace</h3>
+            <div id="device-io-log" class="terminal-log mini-log"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="page-footer">
+      <span>Powered by <a href="https://github.com/google/chasm" target="_blank" rel="noopener noreferrer">Chasm</a> (TypeScript Engine)</span>
+      <span class="footer-sep">&middot;</span>
+      <a href="https://github.com/google/chasm/blob/main/spec/chasm_specification.md" target="_blank" rel="noopener noreferrer">Specification</a>
+      <span class="footer-sep">&middot;</span>
+      <a href="https://github.com/google/chasm/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache 2.0 License</a>
+    </footer>
+  </div>
+
+  <!-- Load App bundle as ES Module -->
+  <script type="module" src="../../dist-web/examples/web/app.js"></script>
+</body>
+</html>

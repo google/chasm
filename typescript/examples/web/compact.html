@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chasm Compact Multi-Machine Runner</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="page-header">
+      <div class="header-main">
+        <h1>Chasm Web Serial Multi-Machine Runner</h1>
+        <p class="subtitle">Compact declarative execution panel &bull; WebSerial 9600 Baud</p>
+      </div>
+      <nav class="header-nav">
+        <a href="index.html" class="nav-link">&larr; Switch to Full Engine IDE</a>
+        <a href="https://github.com/google/chasm" class="nav-link" target="_blank" rel="noopener noreferrer">GitHub Repo &#8599;</a>
+      </nav>
+    </header>
+
+    <!-- Consecutive vertical machine boxes defined by filename -->
+    <div id="machines-container" class="machines-container">
+      <div class="chasm-machine-slot" data-src="machines/juniper_version.json"></div>
+      <div class="chasm-machine-slot" data-src="machines/juniper_config_gateway.json"></div>
+      <div class="chasm-machine-slot" data-src="machines/juniper_config_interface.json"></div>
+      <div class="chasm-machine-slot" data-src="machines/juniper_upgrade.json"></div>
+    </div>
+    <footer class="page-footer">
+      <span>Powered by <a href="https://github.com/google/chasm" target="_blank" rel="noopener noreferrer">Chasm</a> (TypeScript Engine)</span>
+      <span class="footer-sep">&middot;</span>
+      <a href="https://github.com/google/chasm/blob/main/spec/chasm_specification.md" target="_blank" rel="noopener noreferrer">Specification</a>
+      <span class="footer-sep">&middot;</span>
+      <a href="https://github.com/google/chasm/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache 2.0 License</a>
+    </footer>
+  </div>
+
+  <!-- Load Compact Runner Module -->
+  <script type="module" src="../../dist-web/examples/web/compact.js"></script>
+</body>
+</html>

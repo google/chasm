@@ -1,0 +1,38 @@
+{
+  "name": "simple-echo-loop",
+  "description": "A simple interactive loop that echoes back any text sent to it until 'exit' is typed.",
+  "parameters": {
+    "variable": [
+      {
+        "name": "InputText"
+      }
+    ]
+  },
+  "state": [
+    {
+      "name": "Start",
+      "send_first": "Echo Machine Active. Send any text. Type 'exit' to quit.\n",
+      "case": [
+        {
+          "goto": "EchoLoop"
+        }
+      ]
+    },
+    {
+      "name": "EchoLoop",
+      "case": [
+        {
+          "regexp": "^exit\\r?\\n",
+          "result": "R_SUCCESS",
+          "result_message": "Exited cleanly.",
+          "goto": "End"
+        },
+        {
+          "regexp": "(?<InputText>[^\\r\\n]+)\\r?\\n",
+          "send": "Echo: {{ V.InputText.Value }}\n",
+          "goto": "EchoLoop"
+        }
+      ]
+    }
+  ]
+}

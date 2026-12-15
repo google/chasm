@@ -28,6 +28,7 @@ again.
 
 * **Go**: Version 1.23 or higher.
 * **Python** (for the Python engine): Version 3.10 or higher.
+* **Node.js** (for the TypeScript engine): Version 20 or higher.
 * **Protocol Buffers** (optional, for modifying `.proto` schemas): either
   [`buf`](https://buf.build) (`buf generate`, from the repository root), or
   `protoc` with `protoc-gen-go` (`go generate ./proto/...`, from `go/`).
@@ -75,6 +76,20 @@ ruff check . && ruff format --check .
 
 Run `pip install -e .` again after changing the schema.
 
+### TypeScript engine
+
+The TypeScript engine is in the `typescript/` directory. It has no runtime
+dependencies and uses Node's built-in test runner.
+
+```bash
+cd typescript
+npm install
+npm run typecheck
+npm run build
+npm run build:web
+npm test                  # Unit tests and the conformance suite.
+```
+
 ---
 
 ## 3. Coding standards
@@ -83,6 +98,9 @@ Run `pip install -e .` again after changing the schema.
 * **Python Code:** Format and lint code with `ruff` (configured in
   `python/pyproject.toml`), and use type annotations. Drive the engine with
   virtual time in tests rather than real-time sleeps.
+* **TypeScript Code:** Keep strict TypeScript compilation clean (`npm run
+  typecheck`) across `src/`, `tests/`, and `examples/web/`. Drive timing tests
+  with `FakeClock` rather than real-time sleeps.
 * **Comments:** Maintain concise inline comments and preserve documentation context.
 * **Testing:** Ensure all new features or bug fixes include corresponding unit
   tests. Use the virtual clock (`chasmtest.FakeClock`) for timing behaviour,
@@ -124,6 +142,9 @@ The specification and each engine are versioned separately, with Git tags:
   `go get github.com/google/chasm/go@vX.Y.Z`.
 * `python/vX.Y.Z` for the Python engine (package `google-chasm`, version set in
   `python/pyproject.toml`; PyPI publishing planned once registered).
+* `typescript/vX.Y.Z` for the TypeScript engine (package `@google/chasm`,
+  version set in `typescript/package.json`; npm publishing planned once
+  registered).
 
 ---
 

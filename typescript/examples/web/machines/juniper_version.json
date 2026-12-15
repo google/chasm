@@ -1,0 +1,177 @@
+{
+  "name": "juniper-fetch-version",
+  "description": "Logs into a Juniper, extracts essential info and verifies gateway reachability",
+  "parameters": {
+    "default_timeout_ms": 30000,
+    "variable": [
+      {
+        "name": "Username",
+        "value": "root"
+      },
+      {
+        "name": "Password",
+        "value": "juniper123",
+        "secret": true
+      },
+      {
+        "name": "Prompt",
+        "value": "root(@\\S+)?>"
+      },
+      {
+        "name": "ActiveSoftwareVersion"
+      },
+      {
+        "name": "HardwareModel"
+      },
+      {
+        "name": "ChassisSerial"
+      },
+      {
+        "name": "MacAddress"
+      },
+      {
+        "name": "ChassisAlarms"
+      },
+      {
+        "name": "SystemAlarms"
+      },
+      {
+        "name": "DefaultGateway"
+      },
+      {
+        "name": "GatewayLoss"
+      }
+    ]
+  },
+  "state": [
+    {
+      "name": "Start",
+      "case": [
+        {
+          "send": "\n",
+          "pre_sleep_ms": 250,
+          "goto": "AwaitLogin"
+        }
+      ]
+    },
+    {
+      "name": "AwaitLogin",
+      "case": [
+        {
+          "regexp": "Authentication failed",
+          "result": "R_FAILURE",
+          "result_message": "Failed to log in due to incorrect credentials.",
+          "goto": "End"
+        },
+        {
+          "regexp": "login:",
+          "send": "{{{ V.Username.Value }}}\n"
+        },
+        {
+          "regexp": "Password:",
+          "send": "{{{ V.Password.Value }}}\n"
+        },
+        {
+          "regexp": "{{{ V.Username.Value }}}@.*%",
+          "send": "cli\n"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "goto": "GetDeviceInfo"
+        }
+      ]
+    },
+    {
+      "name": "GetDeviceInfo",
+      "send_first": "show version\n",
+      "mode": "C_SEQUENCE",
+      "case": [
+        {
+          "regexp": "Model: (?P<HardwareModel>\\S+)\\s"
+        },
+        {
+          "regexp": "JUNOS Base OS boot \\[(?P<ActiveSoftwareVersion>\\S+)]"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "send": "show chassis hardware\n"
+        },
+        {
+          "regexp": "Chassis\\s+(?P<ChassisSerial>\\S+)\\s"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "send": "show chassis mac-addresses\n"
+        },
+        {
+          "regexp": "Public base address\\s+(?P<MacAddress>\\S+)\\s"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "send": "show chassis alarms\n"
+        },
+        {
+          "regexp": "(?P<ChassisAlarms>\\S+) alarms currently active"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "send": "show system alarms\n"
+        },
+        {
+          "regexp": "(?P<SystemAlarms>\\S+) alarms currently active"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "goto": "GetGateway"
+        }
+      ]
+    },
+    {
+      "name": "GetGateway",
+      "send_first": "show route 0/0 exact\n",
+      "case": [
+        {
+          "regexp": "> to (?P<DefaultGateway>\\S+) via",
+          "log_message": "Found gateway at {{{V.DefaultGateway.Value}}}",
+          "goto": "PingGateway"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "send": "\n",
+          "result_message": "No default gateway found",
+          "log_message": "No gateway found",
+          "goto": "Logout"
+        }
+      ]
+    },
+    {
+      "name": "PingGateway",
+      "send_first": "ping count 5 {{{V.DefaultGateway.Value}}}\n",
+      "case": [
+        {
+          "regexp": "(?P<GatewayLoss>\\S+) packet loss",
+          "result_message": "Ran ping to gateway",
+          "goto": "Logout"
+        }
+      ]
+    },
+    {
+      "name": "Logout",
+      "case": [
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "send": "exit\n"
+        },
+        {
+          "regexp": "{{{ V.Username.Value }}}@.*%",
+          "send": "exit\n"
+        },
+        {
+          "regexp": "login",
+          "result": "R_SUCCESS",
+          "goto": "End"
+        }
+      ]
+    }
+  ]
+}
