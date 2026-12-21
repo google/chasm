@@ -148,13 +148,13 @@ The examples below assume `chasm` is on your `PATH`; with a local build, use
   Protobuf formats.
 
 > **Python:** a Python engine,
-> [`chasm-engine`](https://pypi.org/project/chasm-engine/) (PyPI placeholder),
-> is in the `python/` directory.
+> [`chasm-engine`](https://pypi.org/project/chasm-engine/), is in the `python/`
+> directory.
 > It requires Python 3.10 or later, passes the same conformance suite, and has
 > its own CLI, `chasm-py`, which also opens serial ports directly:
 >
 > ```bash
-> pip install ./python
+> pip install chasm-engine
 > chasm-py run --spawn bash samples/unix_diag.yaml
 > chasm-py run --serial /dev/ttyUSB0,9600,8N1 samples/cisco_show_version.yaml
 > ```

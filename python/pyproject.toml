@@ -9,7 +9,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "chasm-engine"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Python engine for Chasm, the declarative CLI host automation state machine."
 readme = "README.md"
 license = "Apache-2.0"

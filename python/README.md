@@ -1,9 +1,10 @@
 # Chasm for Python
 
-`chasm-engine` is the Python engine for [Chasm](../README.md), the declarative
-CLI host automation state machine. It implements the
-[Chasm specification](../spec/chasm_specification.md) and is verified against
-the language-neutral [conformance suite](../spec/conformance).
+`chasm-engine` is the Python engine for [Chasm](https://github.com/google/chasm),
+the declarative CLI host automation state machine. It implements the
+[Chasm specification](https://github.com/google/chasm/blob/main/spec/chasm_specification.md)
+and is verified against the language-neutral
+[conformance suite](https://github.com/google/chasm/tree/main/spec/conformance).
 
 > **Status:** early development. The engine passes the whole conformance
 > suite, and runs machines over local processes, TCP connections and serial
@@ -11,16 +12,19 @@ the language-neutral [conformance suite](../spec/conformance).
 
 ## Installation
 
-From a clone of the repository (Python 3.10 or later):
+Requires Python 3.10 or later:
 
 ```bash
-pip install ./python          # Core engine and chasm-py CLI
-pip install "./python[re2]"   # Optional: RE2 regular expressions
+pip install chasm-engine          # Core engine and chasm-py CLI
+pip install "chasm-engine[re2]"   # Optional: RE2 regular expressions
 ```
 
-*([`chasm-engine`](https://pypi.org/project/chasm-engine/) is currently
-registered on PyPI as a placeholder; the first full release is planned for
-`v0.1.0`.)*
+Or from a clone of the repository:
+
+```bash
+pip install ./python
+pip install "./python[re2]"
+```
 
 ## The chasm-py command
 
@@ -68,8 +72,9 @@ stdout) and `--connect`.
 
 ### Trying it without a device
 
-[examples/mockdevice](examples/mockdevice) has mock devices, which are Chasm
-machines themselves, run with `chasm-py serve`. From this directory:
+[examples/mockdevice](https://github.com/google/chasm/tree/main/python/examples/mockdevice)
+has mock devices, which are Chasm machines themselves, run with `chasm-py serve`.
+From this directory:
 
 ```bash
 chasm-py run ../samples/cisco_show_version.yaml --nopass --stream buffer \
@@ -145,9 +150,11 @@ embedded in any event loop.
 
 ## Conformance
 
-The tests run every case in [spec/conformance](../spec/conformance) against
-the engine. Cases the engine does not yet pass are listed, with reasons, in
-[tests/conformance/known_failures.txtpb](tests/conformance/known_failures.txtpb).
+The tests run every case in
+[spec/conformance](https://github.com/google/chasm/tree/main/spec/conformance)
+against the engine. Cases the engine does not yet pass are listed, with reasons,
+in
+[tests/conformance/known_failures.txtpb](https://github.com/google/chasm/blob/main/python/tests/conformance/known_failures.txtpb).
 There are none.
 
 ## Development
