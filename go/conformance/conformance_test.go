@@ -16,6 +16,7 @@ package conformance
 
 import (
 	"context"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -83,6 +84,9 @@ func loadCases(t *testing.T) []*cpb.Case {
 }
 
 func TestConformance(t *testing.T) {
+	if _, err := os.Stat(casesDir); errors.Is(err, os.ErrNotExist) {
+		t.Skipf("conformance cases directory %s not present (expected when built outside the full repo)", casesDir)
+	}
 	known := loadKnownFailures(t)
 	cases := loadCases(t)
 	seen := make(map[string]bool)
