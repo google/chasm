@@ -1,28 +1,33 @@
 # Chasm for TypeScript
 
-`chasm-engine` is the TypeScript engine for [Chasm](../README.md), the
-declarative CLI host automation state machine. It implements the
-[Chasm specification](../spec/chasm_specification.md) with zero runtime
-dependencies, runs in both Node.js and modern browsers (including over the Web
-Serial API), and is verified against the language-neutral
-[conformance suite](../spec/conformance).
+`chasm-engine` is the TypeScript engine for
+[Chasm](https://github.com/google/chasm), the declarative CLI host automation
+state machine. It implements the
+[Chasm specification](https://github.com/google/chasm/blob/main/spec/chasm_specification.md)
+with zero runtime dependencies, runs in both Node.js and modern browsers
+(including over the Web Serial API), and is verified against the
+language-neutral
+[conformance suite](https://github.com/google/chasm/tree/main/spec/conformance).
 
 > **Status:** early development. The engine passes the full conformance suite
-> and includes a browser WebSerial demo under [examples/web/](examples/web/).
+> and includes a browser WebSerial demo under
+> [examples/web/](https://github.com/google/chasm/tree/main/typescript/examples/web).
 
 ## Installation
 
-From a clone of the repository (Node.js 20 or later):
+Requires Node.js 20 or later:
+
+```bash
+npm install chasm-engine
+```
+
+Or from a clone of the repository:
 
 ```bash
 cd typescript
 npm install
 npm run build
 ```
-
-*([`chasm-engine`](https://www.npmjs.com/package/chasm-engine) is currently
-registered on npm as a placeholder; the first full release is planned for
-`v0.1.0`.)*
 
 ## Running a machine
 
@@ -77,14 +82,16 @@ console.log(engine.getResult(), engine.getVariables());
 ```
 
 For the full API reference (types, callbacks, virtual clock, custom transports,
-and Mustache templating), see [docs/TS-API.md](docs/TS-API.md).
+and Mustache templating), see
+[docs/TS-API.md](https://github.com/google/chasm/blob/main/typescript/docs/TS-API.md).
 
 ## Conformance
 
-The test suite runs every case in [spec/conformance](../spec/conformance)
+The test suite runs every case in
+[spec/conformance](https://github.com/google/chasm/tree/main/spec/conformance)
 against the TypeScript engine using deterministic virtual time (`FakeClock`).
 Cases the engine does not yet pass are listed, with reasons, in
-[tests/conformance/known_failures.txtpb](tests/conformance/known_failures.txtpb).
+[tests/conformance/known_failures.txtpb](https://github.com/google/chasm/blob/main/typescript/tests/conformance/known_failures.txtpb).
 There are none.
 
 ```bash
@@ -95,9 +102,10 @@ npm run test:conformance # Conformance suite only
 
 ## Browser WebSerial demo
 
-[examples/web/](examples/web/) contains an interactive browser IDE
-(`index.html`) and a compact multi-machine WebSerial runner (`compact.html`)
-that talk directly to physical serial consoles from Chrome or Edge.
+[examples/web/](https://github.com/google/chasm/tree/main/typescript/examples/web)
+contains an interactive browser IDE (`index.html`) and a compact multi-machine
+WebSerial runner (`compact.html`) that talk directly to physical serial consoles
+from Chrome or Edge.
 
 1. Build the browser demo bundle:
 

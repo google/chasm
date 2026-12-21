@@ -162,14 +162,13 @@ The examples below assume `chasm` is on your `PATH`; with a local build, use
 > See [python/README.md](python/README.md).
 >
 > **TypeScript:** a zero-dependency TypeScript engine,
-> [`chasm-engine`](https://www.npmjs.com/package/chasm-engine) (npm
-> placeholder), is in the `typescript/` directory. It requires Node.js 20 or
-> later, runs in both
+> [`chasm-engine`](https://www.npmjs.com/package/chasm-engine), is in the
+> `typescript/` directory. It requires Node.js 20 or later, runs in both
 > Node.js and browsers (including over the Web Serial API), and passes the same
 > conformance suite:
 >
 > ```bash
-> (cd typescript && npm install && npm test)
+> npm install chasm-engine
 > ```
 >
 > See [typescript/README.md](typescript/README.md).

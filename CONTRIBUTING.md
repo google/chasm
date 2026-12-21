@@ -145,8 +145,7 @@ The specification and each engine are versioned separately, with Git tags:
   in `python/pyproject.toml`).
 * `typescript/vX.Y.Z` for the TypeScript engine (package
   [`chasm-engine`](https://www.npmjs.com/package/chasm-engine) on npm, version
-  set in `typescript/package.json`; placeholder registered, first full release
-  planned for `v0.1.0`).
+  set in `typescript/package.json`).
 
 ---
 
