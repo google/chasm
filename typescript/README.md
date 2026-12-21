@@ -20,7 +20,9 @@ npm install
 npm run build
 ```
 
-*(Publishing `chasm-engine` to npm is planned for the first tagged release.)*
+*([`chasm-engine`](https://www.npmjs.com/package/chasm-engine) is currently
+registered on npm as a placeholder; the first full release is planned for
+`v0.1.0`.)*
 
 ## Running a machine
 

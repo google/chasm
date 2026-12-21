@@ -18,7 +18,9 @@ pip install ./python          # Core engine and chasm-py CLI
 pip install "./python[re2]"   # Optional: RE2 regular expressions
 ```
 
-*(Publishing `chasm-engine` to PyPI is planned for the first tagged release.)*
+*([`chasm-engine`](https://pypi.org/project/chasm-engine/) is currently
+registered on PyPI as a placeholder; the first full release is planned for
+`v0.1.0`.)*
 
 ## The chasm-py command
 
