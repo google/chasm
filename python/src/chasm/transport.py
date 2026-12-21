@@ -121,6 +121,11 @@ class ProcessTransport(_ContextManager):
 
     def close(self, timeout: float = 2.0) -> None:
         """Terminates the process if it is still running, and closes."""
+        # Close the terminal first: on macOS a process may not finish exiting,
+        # even when killed, while its terminal is open with output unread.
+        if self._fd >= 0:
+            os.close(self._fd)
+            self._fd = -1
         if self.process.poll() is None:
             self.process.terminate()
             try:
@@ -128,9 +133,6 @@ class ProcessTransport(_ContextManager):
             except subprocess.TimeoutExpired:
                 self.process.kill()
                 self.process.wait()
-        if self._fd >= 0:
-            os.close(self._fd)
-            self._fd = -1
 
 
 def spawn(
