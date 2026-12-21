@@ -20,8 +20,21 @@ You will build a state machine that:
 Before starting, ensure you have:
 
 * Installed the `chasm` tool (see the main [README.md](../README.md)).
-* An SSH server or router accessible via CLI, or a mock target (described
-at the end of this codelab).
+* An SSH server or Juniper router accessible via CLI, or a mock target
+  (described at the end of this codelab).
+
+### Target device prerequisites
+
+If you are running against a live Junos device, this codelab assumes:
+
+* SSH is enabled with password authentication.
+* The login user lands in operational mode with a standard `<user>@<host>>`
+  prompt (if your prompt format differs, override it with `--var prompt=...`).
+* A loopback interface (`lo0`) is present (note: if `lo0.0` is not configured,
+  `show interfaces lo0` will match the internal `lo0.16384` address
+  `127.0.0.1`).
+* Optionally, a default route (`0.0.0.0/0`) is present in `inet.0` to exercise
+  the gateway ping branch; if absent, the machine skips the ping and logs out.
 
 ---
 
@@ -40,17 +53,21 @@ parameters:
   default_timeout_ms: 10000
   global_timeout_ms: 60000
   variable:
-    - name: "username"
     - name: "password"
       secret: true
     - name: "prompt"
-      value: "admin@router>"
+      value: "[^\\s@]+@[^\\s>]+>"
     - name: "model"
     - name: "alarms"
     - name: "loopback_ip"
     - name: "gateway"
     - name: "ping_loss"
 ```
+
+> [!NOTE]
+> `prompt` holds a regular expression matching any standard Junos operational
+> prompt (`<user>@<host>>`). You can override it at runtime with
+> `--var prompt=...` if your device uses a different prompt format.
 
 ---
 
@@ -185,20 +202,22 @@ Add the following state to handle this branching logic:
 
 ```yaml
   - name: "GetGateway"
-    case:
-      - send: "show route 0.0.0.0/0 exact\n"
-        goto: "EvaluateGatewayRoute"
-
-  - name: "EvaluateGatewayRoute"
+    send_first: "show route 0.0.0.0/0 exact\n"
     case:
       # Gateway route exists - harvest the IP and go to Ping state
       - regexp: "to (?P<gateway>\\d+\\.\\d+\\.\\d+\\.\\d+) via"
         goto: "WaitPromptPing"
-      # Gateway route does not exist - skip ping and logout
-      - regexp: "error: no matching routes"
+      # No default route - Junos prints nothing and returns to the prompt
+      - regexp: "{{{ V.prompt.Value }}}"
         log_message: "No default gateway configured. Skipping ping check."
         goto: "Logout"
 ```
+
+> [!NOTE]
+> On Junos, `show route 0.0.0.0/0 exact` produces no output when no default
+> route exists and returns straight to the prompt. Because Chasm evaluates
+> cases in order, placing the prompt match second acts as a clean fallback when
+> no gateway line appears.
 
 ---
 
@@ -218,6 +237,9 @@ Add the final states to complete your machine definition:
         goto: "HarvestPingResult"
 
   - name: "HarvestPingResult"
+    mode: C_SEQUENCE
+    # Allow enough time for 3 pings even if the gateway is unreachable (~12-13s).
+    timeout_ms: 20000
     case:
       # Harvest the packet loss rate from the ping summary
       - regexp: "(?P<ping_loss>\\d+)% packet loss"
@@ -226,11 +248,7 @@ Add the final states to complete your machine definition:
         goto: "Logout"
 
   - name: "Logout"
-    case:
-      - send: "exit\n"
-        goto: "WaitSshClose"
-
-  - name: "WaitSshClose"
+    send_first: "exit\n"
     case:
       # Expect connection to close
       - signal: S_EOF
@@ -248,12 +266,13 @@ To run this state machine locally against an SSH router target:
 ```bash
 chasm verify juniper_ssh.yaml
 read -rs CHASM_PASSWORD && export CHASM_PASSWORD
-chasm run --spawn "ssh admin@192.0.2.10" --username admin juniper_ssh.yaml
+chasm run juniper_ssh.yaml -- ssh admin@192.0.2.10
 ```
 
-`chasm run` fills the `password` variable from `$CHASM_PASSWORD` (or prompts
-for it), which keeps the password off the command line, where other users could
-see it.
+Passing the command after `--` lets you include arbitrary SSH flags (for
+example, `-- ssh -p 22222 admin@192.0.2.10`). `chasm run` fills the `password`
+variable from `$CHASM_PASSWORD` (or prompts for it), which keeps the password
+off the command line, where other users could see it.
 
 If you do not have a live router to test against, you can spawn a local mock
 script that simulates Junos responses. Create a mock script `mock_juniper.sh`:
@@ -296,6 +315,5 @@ echo "Connection to router closed."
 Make it executable (`chmod +x mock_juniper.sh`) and spawn it:
 
 ```bash
-CHASM_PASSWORD=mock chasm run --spawn ./mock_juniper.sh --username admin \
-  juniper_ssh.yaml
+CHASM_PASSWORD=mock chasm run --spawn ./mock_juniper.sh juniper_ssh.yaml
 ```
