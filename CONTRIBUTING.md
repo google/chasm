@@ -140,9 +140,9 @@ The specification and each engine are versioned separately, with Git tags:
 * `go/vX.Y.Z` for the Go engine. Go users depend on the module
   `github.com/google/chasm/go`, for example
   `go get github.com/google/chasm/go@vX.Y.Z`.
-* `python/vX.Y.Z` for the Python engine (package `google-chasm`, version set in
+* `python/vX.Y.Z` for the Python engine (package `chasm-engine`, version set in
   `python/pyproject.toml`; PyPI publishing planned once registered).
-* `typescript/vX.Y.Z` for the TypeScript engine (package `@google/chasm`,
+* `typescript/vX.Y.Z` for the TypeScript engine (package `chasm-engine`,
   version set in `typescript/package.json`; npm publishing planned once
   registered).
 

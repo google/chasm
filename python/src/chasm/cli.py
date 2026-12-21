@@ -784,7 +784,7 @@ def _read_input(path: str) -> bytes:
 def _cmd_version(args: argparse.Namespace) -> int:
     del args  # Unused.
     try:
-        version = metadata.version("google-chasm")
+        version = metadata.version("chasm-engine")
     except metadata.PackageNotFoundError:
         version = "(development)"
     print(f"chasm-py {version}")

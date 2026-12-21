@@ -1,6 +1,6 @@
 # Chasm TypeScript library API reference
 
-The **Chasm TypeScript library** (`@google/chasm`) is a zero-dependency
+The **Chasm TypeScript library** (`chasm-engine`) is a zero-dependency
 TypeScript implementation of the
 [Chasm Finite State Machine (FSM) specification](../../spec/chasm_specification.md).
 It runs in both Node.js (v20+) and modern web browsers (including direct device

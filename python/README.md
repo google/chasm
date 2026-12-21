@@ -1,6 +1,6 @@
 # Chasm for Python
 
-`google-chasm` is the Python engine for [Chasm](../README.md), the declarative
+`chasm-engine` is the Python engine for [Chasm](../README.md), the declarative
 CLI host automation state machine. It implements the
 [Chasm specification](../spec/chasm_specification.md) and is verified against
 the language-neutral [conformance suite](../spec/conformance).
@@ -18,7 +18,7 @@ pip install ./python          # Core engine and chasm-py CLI
 pip install "./python[re2]"   # Optional: RE2 regular expressions
 ```
 
-*(Publishing `google-chasm` to PyPI is planned for the first tagged release.)*
+*(Publishing `chasm-engine` to PyPI is planned for the first tagged release.)*
 
 ## The chasm-py command
 

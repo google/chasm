@@ -147,7 +147,7 @@ The examples below assume `chasm` is on your `PATH`; with a local build, use
 * `chasm convert`: Convert machines and histories between YAML, JSON and
   Protobuf formats.
 
-> **Python:** a Python engine, `google-chasm`, is in the `python/` directory.
+> **Python:** a Python engine, `chasm-engine`, is in the `python/` directory.
 > It requires Python 3.10 or later, passes the same conformance suite, and has
 > its own CLI, `chasm-py`, which also opens serial ports directly:
 >
@@ -159,7 +159,7 @@ The examples below assume `chasm` is on your `PATH`; with a local build, use
 >
 > See [python/README.md](python/README.md).
 >
-> **TypeScript:** a zero-dependency TypeScript engine, `@google/chasm`, is in
+> **TypeScript:** a zero-dependency TypeScript engine, `chasm-engine`, is in
 > the `typescript/` directory. It requires Node.js 20 or later, runs in both
 > Node.js and browsers (including over the Web Serial API), and passes the same
 > conformance suite:
@@ -243,14 +243,14 @@ in its own language directory.
   * `go/conformance/`: The Go runner for the conformance suite.
   * `go/proto/`: Go code generated from `spec/proto`.
   * `go/examples/mockdevice/`: Mock devices for trying the samples locally.
-* `python/`: The Python engine (package `google-chasm`).
+* `python/`: The Python engine (package `chasm-engine`).
   * `python/src/chasm/`: The FSM execution engine.
   * `python/src/chasm/cli.py`: The `chasm-py` CLI.
   * `python/src/chasm/conformance/`: The Python runner for the conformance
     suite.
   * `python/examples/mockdevice/`: Mock devices, as Chasm machines.
   * `python/tests/`: Unit tests, and the conformance suite test.
-* `typescript/`: The TypeScript engine (package `@google/chasm`).
+* `typescript/`: The TypeScript engine (package `chasm-engine`).
   * `typescript/src/`: The zero-dependency FSM execution engine, virtual clock,
     Mustache renderer, and transports (including WebSerial).
   * `typescript/tests/`: Unit tests, and the conformance suite runner.

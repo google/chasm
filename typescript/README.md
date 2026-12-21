@@ -1,6 +1,6 @@
 # Chasm for TypeScript
 
-`@google/chasm` is the TypeScript engine for [Chasm](../README.md), the
+`chasm-engine` is the TypeScript engine for [Chasm](../README.md), the
 declarative CLI host automation state machine. It implements the
 [Chasm specification](../spec/chasm_specification.md) with zero runtime
 dependencies, runs in both Node.js and modern browsers (including over the Web
@@ -20,7 +20,7 @@ npm install
 npm run build
 ```
 
-*(Publishing `@google/chasm` to npm is planned for the first tagged release.)*
+*(Publishing `chasm-engine` to npm is planned for the first tagged release.)*
 
 ## Running a machine
 
@@ -29,7 +29,7 @@ Create an `Engine` with a `Machine` definition and a `Transport` (such as
 WebSockets):
 
 ```typescript
-import {Engine, MockScripts, MockTransport, type Machine} from '@google/chasm';
+import {Engine, MockScripts, MockTransport, type Machine} from 'chasm-engine';
 
 const machine: Machine = {
   name: 'cisco-show-version',
