@@ -21,7 +21,6 @@ import (
 	"os"
 	"strings"
 
-	"github.com/ghodss/yaml"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/encoding/prototext"
 	"google.golang.org/protobuf/proto"
@@ -104,7 +103,7 @@ func formatProto(msg proto.Message, format string) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		return yaml.JSONToYAML(j)
+		return protoload.JSONToYAML(j)
 	case "bin", "binary":
 		return proto.Marshal(msg)
 	default:

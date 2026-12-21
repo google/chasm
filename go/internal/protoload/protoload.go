@@ -18,13 +18,15 @@
 package protoload
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"strings"
 
-	"github.com/ghodss/yaml"
+	"go.yaml.in/yaml/v3"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/encoding/prototext"
 	"google.golang.org/protobuf/proto"
@@ -143,7 +145,7 @@ func DecodeAs(f Format, data []byte, msg proto.Message, populated func(proto.Mes
 	switch f {
 	case FormatYAML:
 		var jsonData []byte
-		if jsonData, err = yaml.YAMLToJSON(data); err != nil {
+		if jsonData, err = YAMLToJSON(data); err != nil {
 			return fmt.Errorf("failed to convert YAML to JSON: %w", err)
 		}
 		err = protojson.Unmarshal(jsonData, msg)
@@ -163,4 +165,56 @@ func DecodeAs(f Format, data []byte, msg proto.Message, populated func(proto.Mes
 		return ErrEmpty
 	}
 	return nil
+}
+
+// YAMLToJSON converts a YAML document to JSON.
+func YAMLToJSON(data []byte) ([]byte, error) {
+	var v any
+	if err := yaml.Unmarshal(data, &v); err != nil {
+		return nil, err
+	}
+	return json.Marshal(normalizeYAML(v))
+}
+
+// JSONToYAML converts a JSON document to 2-space indented YAML.
+func JSONToYAML(data []byte) ([]byte, error) {
+	var v any
+	if err := yaml.Unmarshal(data, &v); err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(v); err != nil {
+		return nil, err
+	}
+	if err := enc.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// normalizeYAML converts any map[any]any values (produced by yaml.v3 for
+// non-string keys) into map[string]any so encoding/json can marshal them.
+func normalizeYAML(v any) any {
+	switch x := v.(type) {
+	case map[any]any:
+		m := make(map[string]any, len(x))
+		for k, val := range x {
+			m[fmt.Sprint(k)] = normalizeYAML(val)
+		}
+		return m
+	case map[string]any:
+		for k, val := range x {
+			x[k] = normalizeYAML(val)
+		}
+		return x
+	case []any:
+		for i, val := range x {
+			x[i] = normalizeYAML(val)
+		}
+		return x
+	default:
+		return v
+	}
 }
