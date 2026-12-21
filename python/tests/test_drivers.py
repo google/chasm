@@ -232,6 +232,31 @@ def test_spawn_eof_when_process_exits():
     assert res.result_message == "EOF received in state 'Start'"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="needs a POSIX pty")
+def test_spawn_close_after_shell_exits() -> None:
+    # As at the end of a run: the machine sends "exit" to a shell and closes
+    # the transport, with the echoed "exit" still unread. On macOS the shell
+    # then cannot finish exiting, even when killed, until its terminal is
+    # closed, so close() must close the terminal before waiting for it.
+    t: chasm.transport.ProcessTransport = chasm.transport.spawn(
+        ["sh", "-c", "printf 'ready> '; read line; exit 0"]
+    )
+    received: bytes = b""
+    while b"ready> " not in received:
+        data: bytes = t.read(1024)
+        assert data, received
+        received += data
+    t.write(b"exit\n")
+    closer: threading.Thread = threading.Thread(target=t.close, daemon=True)
+    closer.start()
+    closer.join(10)
+    hung: bool = closer.is_alive()
+    # If close() hung, drain the terminal so that the shell can exit.
+    while closer.is_alive() and t.read(65536):
+        pass
+    assert not hung, "close() hung after the shell exited"
+
+
 def test_connect_tcp():
     server = socket.create_server(("127.0.0.1", 0))
     port = server.getsockname()[1]
