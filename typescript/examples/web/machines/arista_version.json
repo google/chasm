@@ -1,0 +1,178 @@
+{
+  "name": "arista-fetch-version",
+  "description": "Logs into an Arista EOS device, extracts essential info and verifies gateway reachability",
+  "parameters": {
+    "default_timeout_ms": 30000,
+    "variable": [
+      {
+        "name": "Username",
+        "value": "admin"
+      },
+      {
+        "name": "Password",
+        "value": "admin",
+        "secret": true
+      },
+      {
+        "name": "Prompt",
+        "value": "[a-zA-Z0-9._-]+#"
+      },
+      {
+        "name": "ActiveSoftwareVersion"
+      },
+      {
+        "name": "HardwareModel"
+      },
+      {
+        "name": "ChassisSerial"
+      },
+      {
+        "name": "MacAddress"
+      },
+      {
+        "name": "TemperatureStatus"
+      },
+      {
+        "name": "CoolingStatus"
+      },
+      {
+        "name": "DefaultGateway"
+      },
+      {
+        "name": "GatewayLoss"
+      }
+    ]
+  },
+  "state": [
+    {
+      "name": "Start",
+      "case": [
+        {
+          "send": "\n",
+          "pre_sleep_ms": 250,
+          "goto": "AwaitLogin"
+        }
+      ]
+    },
+    {
+      "name": "AwaitLogin",
+      "case": [
+        {
+          "regexp": "Login incorrect|Authentication failed",
+          "result": "R_FAILURE",
+          "result_message": "Failed to log in due to incorrect credentials.",
+          "goto": "End"
+        },
+        {
+          "regexp": "Last login:"
+        },
+        {
+          "regexp": "login:",
+          "send": "{{{ V.Username.Value }}}\n"
+        },
+        {
+          "regexp": "Password:",
+          "send": "{{{ V.Password.Value }}}\n"
+        },
+        {
+          "regexp": "[a-zA-Z0-9._-]+>",
+          "send": "enable\n"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "goto": "SetTerminal"
+        }
+      ]
+    },
+    {
+      "name": "SetTerminal",
+      "send_first": "terminal length 0\n",
+      "case": [
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "goto": "GetDeviceInfo"
+        }
+      ]
+    },
+    {
+      "name": "GetDeviceInfo",
+      "send_first": "show version\n",
+      "mode": "C_SEQUENCE",
+      "case": [
+        {
+          "regexp": "Arista (?P<HardwareModel>\\S+)\\s"
+        },
+        {
+          "regexp": "Serial number:\\s+(?P<ChassisSerial>\\S+)\\s"
+        },
+        {
+          "regexp": "System MAC address:\\s+(?P<MacAddress>\\S+)\\s"
+        },
+        {
+          "regexp": "Software image version:\\s+(?P<ActiveSoftwareVersion>\\S+)\\s"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "send": "show system environment all\n"
+        },
+        {
+          "regexp": "System temperature status is:\\s+(?P<TemperatureStatus>[^\\r\\n]+)[\\r\\n]"
+        },
+        {
+          "regexp": "System cooling status is:\\s+(?P<CoolingStatus>[^\\r\\n]+)[\\r\\n]"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "goto": "GetGateway"
+        }
+      ]
+    },
+    {
+      "name": "GetGateway",
+      "send_first": "show ip route 0.0.0.0/0\n",
+      "case": [
+        {
+          "regexp": "via (?P<DefaultGateway>\\d+\\.\\d+\\.\\d+\\.\\d+)[,\\s]",
+          "log_message": "Found gateway at {{{V.DefaultGateway.Value}}}",
+          "goto": "PingGateway"
+        },
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "send": "\n",
+          "result_message": "No default gateway found",
+          "log_message": "No gateway found",
+          "goto": "Logout"
+        }
+      ]
+    },
+    {
+      "name": "PingGateway",
+      "send_first": "ping {{{V.DefaultGateway.Value}}} repeat 5\n",
+      "case": [
+        {
+          "regexp": "(?P<GatewayLoss>\\S+) packet loss",
+          "result_message": "Ran ping to gateway",
+          "goto": "Logout"
+        }
+      ]
+    },
+    {
+      "name": "Logout",
+      "case": [
+        {
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "send": "exit\n"
+        },
+        {
+          "regexp": "[a-zA-Z0-9._-]+>",
+          "send": "exit\n"
+        },
+        {
+          "regexp": "login:",
+          "result": "R_SUCCESS",
+          "goto": "End"
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 [
+  "arista_version.json",
   "cisco_version.json",
   "juniper_initial.json",
   "juniper_config_gateway.json",
