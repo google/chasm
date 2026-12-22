@@ -22,12 +22,12 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "build:web": "tsc -p tsconfig.web.json",
+    "build:web": "tsc -p tsconfig.web.json && node scripts/stage-web-machines.mjs",
     "build:test": "tsc -p tsconfig.test.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "npm run build:test && node --test dist-test/tests/*.test.js dist-test/tests/conformance/*.test.js",
     "test:conformance": "npm run build:test && node --test dist-test/tests/conformance/*.test.js",
-    "clean": "rm -rf dist dist-test dist-web"
+    "clean": "rm -rf dist dist-test dist-web examples/web/machines"
   },
   "repository": {
     "type": "git",
