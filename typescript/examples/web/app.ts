@@ -789,6 +789,7 @@ async function refreshMachineList(): Promise<void> {
   // Strategy 3: Hardcoded fallback list if network auto-discovery is unavailable
   if (fileList.length === 0) {
     fileList = [
+      'arista_version.json',
       'cisco_version.json',
       'juniper_initial.json',
       'juniper_version.json',
