@@ -31,6 +31,7 @@ __pycache__/
 /typescript/dist/
 /typescript/dist-test/
 /typescript/dist-web/
+/typescript/examples/web/machines/
 
 # Local/Temp files
 sync_test.txt

@@ -238,7 +238,7 @@ in its own language directory.
   * `docs/authoring_guide.md`: Tutorial guide for writing machine definitions.
   * `docs/porting_guide.md`: Architectural guide for building Chasm engines in other languages.
   * `docs/codelab_juniper_ssh.md`: Step-by-step Juniper SSH automation codelab.
-* `samples/`: Ready-to-run YAML machine definitions.
+* `samples/`: Ready-to-run YAML and JSON machine definitions.
 * `go/`: The reference Go engine (module `github.com/google/chasm/go`).
   * `go/chasm/`: The FSM execution engine.
   * `go/cmd/chasm/`: The `chasm` command-line tool (implemented in
