@@ -18,13 +18,13 @@ import {
   type History,
   type Machine,
   type MockRule,
-  MockScripts,
   MockTransport,
   type SerialPort,
   type Transport,
   type Variable,
   WebSerialTransport,
 } from '../../src/index.js';
+import {getMockScenariosForMachine, type MockScenario} from './mocks.js';
 
 // Pre-initialize global debugging containers on window
 if (typeof window !== 'undefined') {
@@ -69,12 +69,9 @@ const clearBufBtn = document.getElementById(
 ) as HTMLButtonElement;
 
 const mockPanel = document.getElementById('mock-panel') as HTMLDivElement;
-const scriptSuccessBtn = document.getElementById(
-  'script-success-btn',
-) as HTMLButtonElement;
-const scriptFailBtn = document.getElementById(
-  'script-fail-btn',
-) as HTMLButtonElement;
+const mockScriptGroup = document.getElementById(
+  'mock-script-group',
+) as HTMLDivElement;
 const mockInboundInput = document.getElementById(
   'mock-inbound-input',
 ) as HTMLInputElement;
@@ -264,28 +261,59 @@ clearBufBtn.addEventListener('click', () => {
   bufferDisplay.textContent = '';
 });
 
-// Script buttons handler (default to Cisco Success Path for instant mock demo)
-let activeScriptRules: MockRule[] = MockScripts.ciscoSuccess;
-scriptSuccessBtn.classList.add('btn-primary');
-scriptSuccessBtn.classList.remove('btn-secondary');
+// Active mock script rules (auto-populated per loaded machine)
+let activeScriptRules: MockRule[] = [];
+let activeScenarioLabel = 'None';
 
-scriptSuccessBtn.addEventListener('click', () => {
-  activeScriptRules = MockScripts.ciscoSuccess;
-  logToTerminal('Loaded mock script: Cisco Success Path', 'system');
-  scriptSuccessBtn.classList.add('btn-primary');
-  scriptSuccessBtn.classList.remove('btn-secondary');
-  scriptFailBtn.classList.add('btn-secondary');
-  scriptFailBtn.classList.remove('btn-primary');
-});
+function setMockScenarioButtonsDisabled(disabled: boolean) {
+  const buttons = mockScriptGroup.querySelectorAll<HTMLButtonElement>('button');
+  for (const btn of Array.from(buttons)) {
+    btn.disabled = disabled;
+  }
+}
 
-scriptFailBtn.addEventListener('click', () => {
-  activeScriptRules = MockScripts.ciscoAuthFail;
-  logToTerminal('Loaded mock script: Cisco Auth Failure Path', 'system');
-  scriptFailBtn.classList.add('btn-primary');
-  scriptFailBtn.classList.remove('btn-secondary');
-  scriptSuccessBtn.classList.add('btn-secondary');
-  scriptSuccessBtn.classList.remove('btn-primary');
-});
+function selectMockScenario(
+  scenario: MockScenario,
+  clickedBtn: HTMLButtonElement,
+  logSelection: boolean,
+) {
+  activeScriptRules = scenario.rules;
+  activeScenarioLabel = scenario.label;
+
+  const buttons = mockScriptGroup.querySelectorAll<HTMLButtonElement>('button');
+  for (const btn of Array.from(buttons)) {
+    btn.classList.remove('btn-primary');
+    btn.classList.add('btn-secondary');
+  }
+  clickedBtn.classList.add('btn-primary');
+  clickedBtn.classList.remove('btn-secondary');
+
+  if (logSelection) {
+    logToTerminal(`Loaded mock script: ${scenario.label}`, 'system');
+  }
+}
+
+function updateMockScenariosUI(machine: Machine | null) {
+  const scenarios = getMockScenariosForMachine(machine?.name ?? '');
+  mockScriptGroup.innerHTML = '<span class="label">Quick Scripts:</span>';
+
+  scenarios.forEach((scenario, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-sm btn-secondary';
+    btn.textContent = scenario.label;
+    btn.addEventListener('click', () => {
+      selectMockScenario(scenario, btn, true);
+    });
+    mockScriptGroup.appendChild(btn);
+
+    if (idx === 0) {
+      selectMockScenario(scenario, btn, false);
+    }
+  });
+
+  logToTerminal(`Auto-selected mock script: ${activeScenarioLabel}`, 'system');
+}
 
 // Inbound Simulation
 mockSendBtn.addEventListener('click', simulateManualSend);
@@ -418,8 +446,7 @@ startBtn.addEventListener('click', async () => {
     if (connectionMode === 'mock') {
       mockInboundInput.disabled = false;
       mockSendBtn.disabled = false;
-      scriptSuccessBtn.disabled = true; // disable switching during run
-      scriptFailBtn.disabled = true;
+      setMockScenarioButtonsDisabled(true); // disable switching during run
     }
 
     // Run Engine
@@ -537,8 +564,7 @@ async function cleanupUI() {
   mockSendBtn.disabled = true;
 
   if (modeSelect.value === 'mock') {
-    scriptSuccessBtn.disabled = false;
-    scriptFailBtn.disabled = false;
+    setMockScenarioButtonsDisabled(false);
   }
 
   if (activeTransport) {
@@ -616,6 +642,9 @@ async function loadMachine(path: string): Promise<void> {
   // Populate variables table with editable inputs
   updateVariablesTable(extractVariables(machine), true);
 
+  // Auto-load matching mock scenarios for this machine
+  updateMockScenariosUI(machine);
+
   logToTerminal(`Loaded state machine file: "${machine.name}"`, 'system');
 }
 
@@ -653,6 +682,9 @@ verifyLoadBtn.addEventListener('click', () => {
 
     // Populate variables table with editable inputs
     updateVariablesTable(extractVariables(parsed), true);
+
+    // Auto-load matching mock scenarios for this machine
+    updateMockScenariosUI(parsed);
 
     logToTerminal(
       `Verified and loaded custom machine configuration: "${parsed.name}"`,
@@ -710,6 +742,9 @@ async function handleFileUpload(file: File) {
 
     // Update variables table
     updateVariablesTable(extractVariables(parsed));
+
+    // Auto-load matching mock scenarios for this machine
+    updateMockScenariosUI(parsed);
   } catch (err: unknown) {
     editorStatus.textContent = 'Invalid JSON File!';
     editorStatus.classList.add('status-invalid');
