@@ -3,6 +3,7 @@
   "description": "Upgrades a Juniper router from a USB drive",
   "parameters": {
     "default_timeout_ms": 30000,
+    "global_timeout_ms": 2400000,
     "variable": [
       {
         "name": "Username",
@@ -61,7 +62,7 @@
           "send": "cli\n"
         },
         {
-          "regexp": "{{ V.Prompt.Value }}",
+          "regexp": "{{{ V.Prompt.Value }}}",
           "goto": "GetInitialVersion"
         },
         {
@@ -81,7 +82,7 @@
           "regexp": "JUNOS Base OS boot \\[(?P<InitialVersion>\\S+)]"
         },
         {
-          "regexp": "{{ V.Prompt.Value }}",
+          "regexp": "{{{ V.Prompt.Value }}}",
           "send": "start shell user root\n"
         },
         {
@@ -142,7 +143,7 @@
           "send": "exit\n"
         },
         {
-          "regexp": "{{ V.Prompt.Value }}",
+          "regexp": "{{{ V.Prompt.Value }}}",
           "send": "request system software add /var/tmp/{{{V.ImageFile.Value}}} no-copy reboot\n",
           "set_timeout_ms": 360000
         },
@@ -185,7 +186,7 @@
           "send": "cli\n"
         },
         {
-          "regexp": "{{ V.Prompt.Value }}",
+          "regexp": "{{{ V.Prompt.Value }}}",
           "goto": "GetFinalVersion"
         }
       ]
@@ -198,7 +199,8 @@
           "regexp": "JUNOS Base OS boot \\[(?P<FinalVersion>\\S+)]"
         },
         {
-          "regexp": "{{ V.Prompt.Value }}",
+          "regexp": "{{{ V.Prompt.Value }}}",
+          "send": "\n",
           "goto": "Logout"
         }
       ]
@@ -207,7 +209,7 @@
       "name": "Logout",
       "case": [
         {
-          "regexp": "{{ V.Prompt.Value }}",
+          "regexp": "{{{ V.Prompt.Value }}}",
           "send": "exit\n"
         },
         {
@@ -217,7 +219,7 @@
         {
           "regexp": "login",
           "result": "R_SUCCESS",
-          "result_message": "Successfully upgraded Junos from {{{V.InitialVersion.Value}} to {{{V.FinalVersion.Value}}}",
+          "result_message": "Successfully upgraded Junos from {{{V.InitialVersion.Value}}} to {{{V.FinalVersion.Value}}}",
           "goto": "End"
         }
       ]

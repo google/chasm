@@ -28,6 +28,8 @@ export interface MockRule {
   pattern: RegExp;
   response: string | string[];
   delayMs?: number | number[];
+  /** If true, this rule is consumed after its first match. */
+  once?: boolean;
 }
 
 /** Mock Transport for FSM engine unit testing and browser demos. */
@@ -43,7 +45,7 @@ export class MockTransport implements Transport {
   onWrite?: (data: string) => void;
 
   constructor(rules: MockRule[] = []) {
-    this.rules = rules;
+    this.rules = [...rules];
   }
 
   async write(data: string): Promise<void> {
@@ -53,9 +55,13 @@ export class MockTransport implements Transport {
     }
 
     // Process scripted rules
-    for (const rule of this.rules) {
+    for (let idx = 0; idx < this.rules.length; idx++) {
+      const rule = this.rules[idx];
       const match = rule.pattern.exec(this.writeBuffer);
       if (match) {
+        if (rule.once) {
+          this.rules.splice(idx, 1);
+        }
         // Clear matched part from write buffer to avoid double triggering
         this.writeBuffer = this.writeBuffer.substring(
           match.index + match[0].length,
